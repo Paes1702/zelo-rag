@@ -161,9 +161,14 @@ dev = [
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+include = ["app*", "scripts*"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 ```
+
+> Note: `include` is required here — without it, setuptools' flat-layout auto-discovery sees `app/`, `alembic/`, `scripts/` and `tests/` side by side in `backend/` and fails with "multiple top-level packages discovered". Restricting to `app*`/`scripts*` also makes `scripts.seed_demo_tenant` importable (Task 16 runs it as `python -m scripts.seed_demo_tenant`) while excluding `tests/` and `alembic/` (the latter is driven by the `alembic` CLI, never imported as an installed package).
 
 - [ ] **Step 2: Create `backend/Dockerfile`**
 
@@ -173,14 +178,16 @@ FROM python:3.11-slim
 WORKDIR /app
 
 COPY pyproject.toml .
-RUN pip install --no-cache-dir .
-
 COPY app ./app
 COPY alembic ./alembic
 COPY scripts ./scripts
 
+RUN pip install --no-cache-dir .
+
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
+
+> Note: source must be copied in **before** `pip install .` — setuptools needs `app/` present to build the wheel; installing first (with only `pyproject.toml` in the build context) fails.
 
 - [ ] **Step 3: Create `backend/app/config.py`**
 
