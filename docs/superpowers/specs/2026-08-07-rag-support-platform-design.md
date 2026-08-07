@@ -76,16 +76,28 @@ uma query numa collection retornar vetores de outra. O custo é overhead de
 gestão de coleções no onboarding/offboarding de tenant, aceitável na escala
 alvo (dezenas a centenas de tenants, não milhões de usuários finais).
 
-### Autenticação: API key por tenant, reusada para admin
+### Autenticação: duas API keys por tenant (pública + admin)
 
-Uma única API key por tenant autentica tanto o widget de chat quanto os
-endpoints de gestão de documentos/configuração (admin). A key é gerada no
-onboarding do tenant, armazenada com hash (`argon2`) na tabela `tenants` —
-nunca em texto puro. Não há tabela de usuários/senhas no MVP. Justificativa:
-simplicidade — evita construir um sistema de contas/sessões antes de haver
-demanda real por múltiplos usuários administrativos por empresa. Evoluir
-para login usuário/senha por tenant é extensão natural futura, não bloqueia
-o MVP.
+Correção de segurança feita na fase de planejamento: uma única key
+compartilhada entre widget e admin expõe o tenant a um risco real, porque o
+widget roda no navegador de qualquer visitante do site do cliente — a key
+fica visível no `widget.js`/aba de rede, e qualquer um poderia extraí-la e
+usá-la contra os endpoints de admin (apagar documentos, ler métricas).
+
+Por isso cada tenant tem **duas** keys:
+
+- `public_key`: embutida no `widget.js`, autentica **apenas** `POST /chat`.
+  Pode vazar para o visitante do site sem risco além de uso indevido do
+  chat (mitigado por rate limiting).
+- `admin_key`: usada só na tela de admin (upload/gestão de documentos,
+  configuração do tenant, métricas). Nunca é enviada ao navegador do
+  visitante final, só ao operador do tenant.
+
+Ambas geradas no onboarding do tenant, armazenadas com hash (`argon2`) na
+tabela `tenants` — nunca em texto puro. Não há tabela de usuários/senhas no
+MVP; cada key é um segredo único por tenant, não por pessoa. Evoluir para
+login usuário/senha por tenant é extensão natural futura, não bloqueia o
+MVP.
 
 ### GPU por padrão no Ollama
 
@@ -185,7 +197,7 @@ zelo-rag/
 
 ## Fluxo de ingestão
 
-`POST /documents` (multipart, API key do tenant) → extrai texto
+`POST /documents` (multipart, `admin_key` do tenant) → extrai texto
 (pypdf/python-docx/markdown, conforme tipo) → chunking com overlap
 configurável por tenant → `EmbeddingProvider.embed(chunks)` →
 `VectorStore.upsert(collection=tenant_<id>, ...)` com payload
@@ -198,7 +210,7 @@ Postgres (soft delete, mantém histórico).
 
 ## Fluxo de chat / RAG
 
-`POST /chat` (API key, SSE) → embed da pergunta → `VectorStore.search`
+`POST /chat` (`public_key`, SSE) → embed da pergunta → `VectorStore.search`
 na collection do tenant (top_k configurável) → filtra por `min_score` → se
 vazio, retorna a `fallback_message` do tenant sem chamar o LLM → senão
 monta o prompt (system prompt do tenant + chunks recuperados + histórico da
@@ -250,7 +262,7 @@ latência média.
 
 - UI de backoffice para o dono da plataforma gerenciar tenants (criação via
   script/endpoint + master key no MVP).
-- Login usuário/senha por tenant (API key cobre autenticação no MVP).
+- Login usuário/senha por tenant (as duas API keys cobrem autenticação no MVP).
 - Rate limiting distribuído entre múltiplas réplicas (requer Redis —
   upgrade futuro).
 - Suporte a múltiplos idiomas simultâneos (PT-BR configurável por tenant,
