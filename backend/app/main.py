@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 
+from app.routers import platform
+
 app = FastAPI(title="Zelo RAG Support Platform")
+app.include_router(platform.router)
 
 
 @app.get("/health")
