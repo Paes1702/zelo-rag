@@ -33,3 +33,14 @@ async def get_tenant_by_admin_key(
 async def require_master_key(x_master_key: str = Header(...)) -> None:
     if x_master_key != settings.master_api_key:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid master key")
+
+
+from app.providers.factory import get_embedding_provider, get_llm_provider, get_vector_store
+from app.services.ingestion_service import IngestionService
+
+
+def get_ingestion_service(
+    embeddings=Depends(get_embedding_provider),
+    vector_store=Depends(get_vector_store),
+) -> IngestionService:
+    return IngestionService(embeddings, vector_store)
