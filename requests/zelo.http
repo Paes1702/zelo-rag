@@ -1,0 +1,59 @@
+@baseUrl = http://localhost:8000
+@masterKey = change-me-to-a-random-secret
+@publicKey = pub_xxxxx
+@adminKey = adm_xxxxx
+
+### Health check
+GET {{baseUrl}}/health
+
+### Create tenant (platform/master key)
+POST {{baseUrl}}/platform/tenants
+Content-Type: application/json
+x-master-key: {{masterKey}}
+
+{
+  "name": "Empresa Demo"
+}
+
+### Get tenant config (admin key)
+GET {{baseUrl}}/tenants/me
+x-api-key: {{adminKey}}
+
+### Update tenant config (admin key)
+PATCH {{baseUrl}}/tenants/me
+Content-Type: application/json
+x-api-key: {{adminKey}}
+
+{
+  "assistant_name": "Zelo Bot",
+  "min_score": 0.55
+}
+
+### Upload document (admin key)
+POST {{baseUrl}}/documents
+x-api-key: {{adminKey}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="faq.txt"
+Content-Type: text/plain
+
+Como resetar sua senha: acesse configuracoes > seguranca.
+--boundary--
+
+### List documents (admin key)
+GET {{baseUrl}}/documents
+x-api-key: {{adminKey}}
+
+### Chat (public key)
+POST {{baseUrl}}/chat
+Content-Type: application/json
+x-api-key: {{publicKey}}
+
+{
+  "message": "Como eu reseto minha senha?"
+}
+
+### Metrics (admin key)
+GET {{baseUrl}}/metrics
+x-api-key: {{adminKey}}
