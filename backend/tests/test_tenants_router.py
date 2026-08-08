@@ -133,6 +133,42 @@ async def test_update_rejects_overlap_not_smaller_than_chunk_size(client, db_ses
     assert current.json()["chunk_size"] == 800
 
 
+async def test_update_rejects_overlap_more_than_half_chunk_size(client, db_session):
+    """chunk_overlap must be < chunk_size AND <= half of it.
+
+    chunk_text advances by (chunk_size - chunk_overlap) per iteration, so an
+    overlap merely "smaller than" chunk_size (e.g. 100/99) still produces
+    near-degenerate, ~1-char-per-iteration chunking - synchronous,
+    event-loop-blocking work that scales with document size and can OOM the
+    shared backend process. Only allowing overlap up to half of chunk_size
+    guarantees each iteration advances by at least half of chunk_size.
+    """
+    admin_key = await _tenant_with_admin_key(db_session)
+
+    response = await client.patch(
+        "/tenants/me",
+        headers={"x-api-key": admin_key},
+        json={"chunk_size": 100, "chunk_overlap": 99},
+    )
+    assert response.status_code == 422, response.text
+
+    # The stored config is untouched.
+    current = await client.get("/tenants/me", headers={"x-api-key": admin_key})
+    assert current.json()["chunk_size"] == 800
+    assert current.json()["chunk_overlap"] == 100
+
+    # A legitimate ratio (overlap at exactly half of chunk_size) still succeeds.
+    response = await client.patch(
+        "/tenants/me",
+        headers={"x-api-key": admin_key},
+        json={"chunk_size": 800, "chunk_overlap": 100},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["chunk_size"] == 800
+    assert body["chunk_overlap"] == 100
+
+
 async def test_create_tenant_rejects_blank_name(client):
     response = await client.post(
         "/platform/tenants",

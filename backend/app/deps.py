@@ -1,3 +1,5 @@
+import hmac
+
 from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,7 +33,10 @@ async def get_tenant_by_admin_key(
 
 
 async def require_master_key(x_master_key: str = Header(...)) -> None:
-    if x_master_key != settings.master_api_key:
+    # Constant-time comparison: the master key is the platform's
+    # highest-privilege credential, so a plain `!=` would leak a timing
+    # side-channel on it, same rationale as `security.keys_match`.
+    if not hmac.compare_digest(x_master_key, settings.master_api_key):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid master key")
 
 
