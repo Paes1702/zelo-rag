@@ -90,15 +90,20 @@ async def reindex_document(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
     content = await file.read()
     await ingestion.remove_document(tenant.id, document.id)
-    chunks_indexed = await ingestion.ingest_document(
-        tenant_id=tenant.id,
-        document_id=document.id,
-        title=document.title,
-        content=content,
-        content_type=document.content_type,
-        chunk_size=tenant.chunk_size,
-        chunk_overlap=tenant.chunk_overlap,
-    )
+    try:
+        chunks_indexed = await ingestion.ingest_document(
+            tenant_id=tenant.id,
+            document_id=document.id,
+            title=document.title,
+            content=content,
+            content_type=document.content_type,
+            chunk_size=tenant.chunk_size,
+            chunk_overlap=tenant.chunk_overlap,
+        )
+    except ValueError as exc:
+        await repo.update_status(document, DocumentStatus.FAILED)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+
     document = await repo.update_status(document, DocumentStatus.READY)
     return DocumentUploadResponse(
         id=document.id,
