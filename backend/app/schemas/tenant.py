@@ -1,10 +1,25 @@
 import uuid
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+# Shared bounds, so the config schema and anything else validating tenant
+# settings cannot drift apart.
+#
+# min_score guards the anti-hallucination threshold: cosine similarity is in
+# [0, 1], and a negative threshold would let every chunk "pass", silently
+# disabling the fallback the whole design depends on.
+MIN_SCORE_BOUNDS = {"ge": 0.0, "le": 1.0}
+# chunk_text advances by (chunk_size - chunk_overlap) per iteration, so an
+# overlap close to the size produces roughly one chunk per byte of a document —
+# a CPU/memory bomb reachable from an otherwise valid admin request.
+CHUNK_SIZE_BOUNDS = {"ge": 100, "le": 4000}
+CHUNK_OVERLAP_BOUNDS = {"ge": 0, "le": 1000}
+TOP_K_BOUNDS = {"ge": 1, "le": 20}
+TEMPERATURE_BOUNDS = {"ge": 0.0, "le": 2.0}
 
 
 class TenantCreateRequest(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=200)
 
 
 class TenantCreateResponse(BaseModel):
@@ -30,12 +45,12 @@ class TenantConfigResponse(BaseModel):
 
 
 class TenantConfigUpdate(BaseModel):
-    system_prompt: str | None = None
-    assistant_name: str | None = None
-    llm_model: str | None = None
-    temperature: float | None = None
-    top_k: int | None = None
-    chunk_size: int | None = None
-    chunk_overlap: int | None = None
-    min_score: float | None = None
-    fallback_message: str | None = None
+    system_prompt: str | None = Field(default=None, min_length=1, max_length=8000)
+    assistant_name: str | None = Field(default=None, min_length=1, max_length=100)
+    llm_model: str | None = Field(default=None, min_length=1, max_length=200)
+    temperature: float | None = Field(default=None, **TEMPERATURE_BOUNDS)
+    top_k: int | None = Field(default=None, **TOP_K_BOUNDS)
+    chunk_size: int | None = Field(default=None, **CHUNK_SIZE_BOUNDS)
+    chunk_overlap: int | None = Field(default=None, **CHUNK_OVERLAP_BOUNDS)
+    min_score: float | None = Field(default=None, **MIN_SCORE_BOUNDS)
+    fallback_message: str | None = Field(default=None, min_length=1, max_length=2000)

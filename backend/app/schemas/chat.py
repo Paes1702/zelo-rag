@@ -1,8 +1,10 @@
 import uuid
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ChatRequest(BaseModel):
-    message: str
+    # Bounded so an empty question is never embedded, and so an arbitrarily large
+    # payload cannot be pushed straight into the embedder and the LLM context.
+    message: str = Field(min_length=1, max_length=4000)
     conversation_id: uuid.UUID | None = None

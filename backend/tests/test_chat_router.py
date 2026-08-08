@@ -89,3 +89,24 @@ async def test_chat_persists_partial_message_when_stream_errors(client, db_sessi
     ]
 
     app.dependency_overrides.pop(get_rag_service, None)
+
+
+async def test_chat_rejects_empty_message(client, db_session):
+    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
+    await TenantRepository(db_session).create(build_tenant("Acme", public_key, admin_key))
+
+    response = await client.post("/chat", headers={"x-api-key": public_key}, json={"message": "   "[:0]})
+
+    assert response.status_code == 422
+
+
+async def test_chat_rejects_oversized_message(client, db_session):
+    """An unbounded message goes straight into the embedder and the LLM context."""
+    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
+    await TenantRepository(db_session).create(build_tenant("Acme", public_key, admin_key))
+
+    response = await client.post(
+        "/chat", headers={"x-api-key": public_key}, json={"message": "a" * 4001}
+    )
+
+    assert response.status_code == 422
