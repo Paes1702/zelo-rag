@@ -1,0 +1,83 @@
+import time
+
+import pytest
+from fastapi import HTTPException
+
+from app.rate_limit import InMemoryRateLimiter
+
+
+def test_allows_up_to_the_limit_then_raises_429():
+    limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
+
+    for _ in range(3):
+        limiter.check("pub_abc")
+
+    with pytest.raises(HTTPException) as exc_info:
+        limiter.check("pub_abc")
+    assert exc_info.value.status_code == 429
+
+
+def test_limit_is_per_key():
+    limiter = InMemoryRateLimiter(max_requests=2, window_seconds=60)
+
+    limiter.check("pub_a")
+    limiter.check("pub_a")
+    with pytest.raises(HTTPException):
+        limiter.check("pub_a")
+
+    # A different tenant's key is unaffected by the first key's exhaustion.
+    limiter.check("pub_b")
+
+
+def test_hits_expire_once_the_window_passes():
+    limiter = InMemoryRateLimiter(max_requests=2, window_seconds=0.05)
+
+    limiter.check("pub_a")
+    limiter.check("pub_a")
+    with pytest.raises(HTTPException):
+        limiter.check("pub_a")
+
+    time.sleep(0.08)
+    limiter.check("pub_a")  # window has rolled over
+
+
+def test_expired_keys_are_evicted_instead_of_accumulating():
+    """Regression test for unbounded growth.
+
+    `check()` runs before the key is validated, so an attacker can send a fresh
+    random key on every request. The old defaultdict gained a permanent entry per
+    distinct key ever seen — a slow memory-exhaustion DoS.
+    """
+    limiter = InMemoryRateLimiter(max_requests=60, window_seconds=0.05)
+
+    for i in range(500):
+        limiter.check(f"garbage-key-{i}")
+    assert limiter.tracked_keys == 500
+
+    time.sleep(0.08)
+
+    # The next check sweeps everything that aged out of the window, leaving only
+    # the key currently in use.
+    limiter.check("pub_legit")
+    assert limiter.tracked_keys == 1
+
+
+def test_active_keys_survive_the_sweep():
+    """Pruning must not drop keys that are still inside the window."""
+    limiter = InMemoryRateLimiter(max_requests=60, window_seconds=0.05)
+
+    limiter.check("pub_old")
+    time.sleep(0.08)
+    limiter.check("pub_active")
+    limiter.check("pub_active")
+
+    assert limiter.tracked_keys == 1
+    # The active key kept both of its hits — the sweep did not reset its counter.
+    assert len(limiter._hits["pub_active"]) == 2
+
+
+def test_no_empty_entry_is_left_behind_for_a_key():
+    limiter = InMemoryRateLimiter(max_requests=5, window_seconds=60)
+    limiter.check("pub_a")
+
+    assert all(hits for hits in limiter._hits.values())
