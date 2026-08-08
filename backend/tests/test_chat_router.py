@@ -2,10 +2,10 @@ import uuid
 
 from app.deps import get_rag_service
 from app.main import app
-from app.models.tenant import Tenant
+from app.models.tenant import build_tenant
 from app.repositories.conversation_repo import ConversationRepository
 from app.repositories.tenant_repo import TenantRepository
-from app.security import generate_api_key, hash_key
+from app.security import generate_api_key
 
 
 class FakeRAGService:
@@ -18,7 +18,7 @@ class FakeRAGService:
 async def test_chat_streams_response_and_persists_messages(client, db_session):
     public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
     await TenantRepository(db_session).create(
-        Tenant(name="Acme", public_key_hash=hash_key(public_key), admin_key_hash=hash_key(admin_key))
+        build_tenant("Acme", public_key, admin_key)
     )
     app.dependency_overrides[get_rag_service] = lambda: FakeRAGService()
 
@@ -51,7 +51,7 @@ async def test_chat_streams_response_and_persists_messages(client, db_session):
 async def test_chat_rejects_admin_key(client, db_session):
     public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
     await TenantRepository(db_session).create(
-        Tenant(name="Acme", public_key_hash=hash_key(public_key), admin_key_hash=hash_key(admin_key))
+        build_tenant("Acme", public_key, admin_key)
     )
     response = await client.post("/chat", headers={"x-api-key": admin_key}, json={"message": "oi"})
     assert response.status_code == 401
@@ -66,7 +66,7 @@ class FakeFailingRAGService:
 async def test_chat_persists_partial_message_when_stream_errors(client, db_session):
     public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
     tenant = await TenantRepository(db_session).create(
-        Tenant(name="Acme", public_key_hash=hash_key(public_key), admin_key_hash=hash_key(admin_key))
+        build_tenant("Acme", public_key, admin_key)
     )
     conversation = await ConversationRepository(db_session).get_or_create(tenant.id, None)
     app.dependency_overrides[get_rag_service] = lambda: FakeFailingRAGService()

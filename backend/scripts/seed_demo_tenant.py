@@ -3,11 +3,11 @@ import uuid
 
 from app.db import async_session_maker
 from app.models.document import Document, DocumentStatus
-from app.models.tenant import Tenant
+from app.models.tenant import build_tenant
 from app.providers.factory import embedding_provider, vector_store
 from app.repositories.document_repo import DocumentRepository
 from app.repositories.tenant_repo import TenantRepository
-from app.security import generate_api_key, hash_key
+from app.security import generate_api_key
 from app.services.ingestion_service import IngestionService
 
 DEMO_DOCUMENT = b"""Como resetar sua senha:
@@ -25,13 +25,7 @@ async def main() -> None:
         tenant_repo = TenantRepository(db)
         public_key = generate_api_key("pub")
         admin_key = generate_api_key("adm")
-        tenant = await tenant_repo.create(
-            Tenant(
-                name="Empresa Demo",
-                public_key_hash=hash_key(public_key),
-                admin_key_hash=hash_key(admin_key),
-            )
-        )
+        tenant = await tenant_repo.create(build_tenant("Empresa Demo", public_key, admin_key))
 
         document_repo = DocumentRepository(db)
         document = await document_repo.create(

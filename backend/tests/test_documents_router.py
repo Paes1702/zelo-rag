@@ -5,11 +5,11 @@ from qdrant_client import AsyncQdrantClient
 
 from app.deps import get_ingestion_service
 from app.main import app
-from app.models.tenant import Tenant
+from app.models.tenant import Tenant, build_tenant
 from app.providers.vectorstore.qdrant_store import QdrantVectorStore
 from app.repositories.document_repo import DocumentRepository
 from app.repositories.tenant_repo import TenantRepository
-from app.security import generate_api_key, hash_key
+from app.security import generate_api_key
 from app.services.ingestion_service import EMBEDDING_DIM, IngestionService
 
 
@@ -24,7 +24,7 @@ class FakeEmbeddingProvider:
 async def _create_tenant(db_session) -> tuple[Tenant, str, str]:
     public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
     tenant = await TenantRepository(db_session).create(
-        Tenant(name="Acme", public_key_hash=hash_key(public_key), admin_key_hash=hash_key(admin_key))
+        build_tenant("Acme", public_key, admin_key)
     )
     return tenant, public_key, admin_key
 

@@ -1,16 +1,12 @@
-from app.models.tenant import Tenant
+from app.models.tenant import build_tenant
 from app.repositories.conversation_repo import ConversationRepository
 from app.repositories.tenant_repo import TenantRepository
-from app.security import generate_api_key, hash_key
+from app.security import generate_api_key
 
 
 async def test_get_or_create_and_history(db_session):
     tenant = await TenantRepository(db_session).create(
-        Tenant(
-            name="Acme",
-            public_key_hash=hash_key(generate_api_key("pub")),
-            admin_key_hash=hash_key(generate_api_key("adm")),
-        )
+        build_tenant("Acme", generate_api_key("pub"), generate_api_key("adm"))
     )
     repo = ConversationRepository(db_session)
 
