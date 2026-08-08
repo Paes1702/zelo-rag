@@ -44,3 +44,14 @@ def get_ingestion_service(
     vector_store=Depends(get_vector_store),
 ) -> IngestionService:
     return IngestionService(embeddings, vector_store)
+
+
+from app.services.rag_service import RAGService
+
+
+def get_rag_service(
+    llm=Depends(get_llm_provider),
+    embeddings=Depends(get_embedding_provider),
+    vector_store=Depends(get_vector_store),
+) -> RAGService:
+    return RAGService(llm, embeddings, vector_store)

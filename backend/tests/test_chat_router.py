@@ -1,0 +1,57 @@
+import uuid
+
+from app.deps import get_rag_service
+from app.main import app
+from app.models.tenant import Tenant
+from app.repositories.conversation_repo import ConversationRepository
+from app.repositories.tenant_repo import TenantRepository
+from app.security import generate_api_key, hash_key
+
+
+class FakeRAGService:
+    async def answer_stream(self, tenant, question, history):
+        yield {"type": "delta", "text": "Ol"}
+        yield {"type": "delta", "text": "á!"}
+        yield {"type": "sources", "sources": [{"document_id": "d1", "title": "Manual", "score": 0.9}]}
+
+
+async def test_chat_streams_response_and_persists_messages(client, db_session):
+    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
+    await TenantRepository(db_session).create(
+        Tenant(name="Acme", public_key_hash=hash_key(public_key), admin_key_hash=hash_key(admin_key))
+    )
+    app.dependency_overrides[get_rag_service] = lambda: FakeRAGService()
+
+    response = await client.post("/chat", headers={"x-api-key": public_key}, json={"message": "oi"})
+
+    assert response.status_code == 200
+    # The fallback/delta text is streamed as separate SSE "message" events, so it
+    # arrives split across chunks ("Ol" then "á!") rather than as one "Olá!" string.
+    assert "event: message" in response.text
+    assert "data: Ol" in response.text
+    assert "data: á!" in response.text
+    assert "event: sources" in response.text
+    assert 'data: [{"document_id": "d1", "title": "Manual", "score": 0.9}]' in response.text
+    assert "event: done" in response.text
+
+    # Extract the persisted conversation id from the final "done" event and verify
+    # both the user question and the full assistant answer were persisted.
+    done_line = [line for line in response.text.splitlines() if line.startswith("data: ")][-1]
+    conversation_id = uuid.UUID(done_line.removeprefix("data: "))
+
+    history = await ConversationRepository(db_session).get_history(conversation_id)
+    assert history == [
+        {"role": "user", "content": "oi"},
+        {"role": "assistant", "content": "Olá!"},
+    ]
+
+    app.dependency_overrides.pop(get_rag_service, None)
+
+
+async def test_chat_rejects_admin_key(client, db_session):
+    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
+    await TenantRepository(db_session).create(
+        Tenant(name="Acme", public_key_hash=hash_key(public_key), admin_key_hash=hash_key(admin_key))
+    )
+    response = await client.post("/chat", headers={"x-api-key": admin_key}, json={"message": "oi"})
+    assert response.status_code == 401
