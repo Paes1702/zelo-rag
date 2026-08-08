@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zelo — Admin</title>
+  </head>
+  <body>
+    <h1>Zelo — Documentos</h1>
+    <label>Admin key: <input id="admin-key" type="password" /></label>
+    <form id="upload-form">
+      <input id="file-input" type="file" required />
+      <button type="submit">Enviar documento</button>
+    </form>
+    <ul id="doc-list"></ul>
+
+    <script>
+      const adminKeyInput = document.getElementById("admin-key");
+      const docList = document.getElementById("doc-list");
+
+      async function refreshDocuments() {
+        const response = await fetch("/documents", { headers: { "x-api-key": adminKeyInput.value } });
+        const documents = await response.json();
+        docList.innerHTML = "";
+        for (const doc of documents) {
+          const item = document.createElement("li");
+          item.textContent = `${doc.title} (${doc.status}) `;
+          const deleteButton = document.createElement("button");
+          deleteButton.textContent = "Remover";
+          deleteButton.onclick = async () => {
+            await fetch(`/documents/${doc.id}`, { method: "DELETE", headers: { "x-api-key": adminKeyInput.value } });
+            refreshDocuments();
+          };
+          item.appendChild(deleteButton);
+          docList.appendChild(item);
+        }
+      }
+
+      document.getElementById("upload-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const file = document.getElementById("file-input").files[0];
+        const formData = new FormData();
+        formData.append("file", file);
+        await fetch("/documents", {
+          method: "POST",
+          headers: { "x-api-key": adminKeyInput.value },
+          body: formData,
+        });
+        refreshDocuments();
+      });
+
+      adminKeyInput.addEventListener("change", refreshDocuments);
+    </script>
+  </body>
+</html>

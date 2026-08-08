@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.routers import chat, documents, metrics, platform, tenants
 
@@ -8,6 +9,7 @@ app.include_router(tenants.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
 app.include_router(metrics.router)
+app.mount("/static", StaticFiles(directory="app/static", html=True), name="static")
 
 
 @app.get("/health")
