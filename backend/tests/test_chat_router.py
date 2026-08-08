@@ -55,3 +55,37 @@ async def test_chat_rejects_admin_key(client, db_session):
     )
     response = await client.post("/chat", headers={"x-api-key": admin_key}, json={"message": "oi"})
     assert response.status_code == 401
+
+
+class FakeFailingRAGService:
+    async def answer_stream(self, tenant, question, history):
+        yield {"type": "delta", "text": "Ol"}
+        raise RuntimeError("boom")
+
+
+async def test_chat_persists_partial_message_when_stream_errors(client, db_session):
+    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
+    tenant = await TenantRepository(db_session).create(
+        Tenant(name="Acme", public_key_hash=hash_key(public_key), admin_key_hash=hash_key(admin_key))
+    )
+    conversation = await ConversationRepository(db_session).get_or_create(tenant.id, None)
+    app.dependency_overrides[get_rag_service] = lambda: FakeFailingRAGService()
+
+    # answer_stream raises after one delta; the endpoint should still persist the
+    # user's question and the partial assistant text before the error propagates.
+    try:
+        await client.post(
+            "/chat",
+            headers={"x-api-key": public_key},
+            json={"message": "oi", "conversation_id": str(conversation.id)},
+        )
+    except Exception:
+        pass
+
+    history = await ConversationRepository(db_session).get_history(conversation.id)
+    assert history == [
+        {"role": "user", "content": "oi"},
+        {"role": "assistant", "content": "Ol"},
+    ]
+
+    app.dependency_overrides.pop(get_rag_service, None)
