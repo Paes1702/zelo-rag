@@ -1,5 +1,10 @@
+import uuid
+
+from qdrant_client import AsyncQdrantClient
+
 from app.models.tenant import Tenant
 from app.providers.vectorstore.base import SearchResult
+from app.providers.vectorstore.qdrant_store import QdrantVectorStore
 from app.services.rag_service import RAGService
 
 
@@ -48,3 +53,21 @@ async def test_answer_stream_streams_deltas_then_sources():
     assert events[1] == {"type": "delta", "text": "icie o roteador."}
     assert events[2]["type"] == "sources"
     assert events[2]["sources"][0]["document_id"] == "d1"
+
+
+async def test_answer_stream_falls_back_for_tenant_with_no_documents():
+    """A freshly-created tenant has no Qdrant collection at all.
+
+    Using a real QdrantVectorStore (embedded, empty) rather than a fake, because
+    the bug lived in what the Qdrant client raises for a nonexistent collection —
+    a fake vector store would never have reproduced it. The visitor must get the
+    tenant's configured fallback, not a broken stream.
+    """
+    store = QdrantVectorStore(url="unused", client=AsyncQdrantClient(location=":memory:"))
+    service = RAGService(FakeLLM(), FakeEmbeddings(), store)
+    tenant = _tenant()
+    tenant.id = uuid.uuid4()  # no collection was ever created for this id
+
+    events = [e async for e in service.answer_stream(tenant, "como reiniciar?", [])]
+
+    assert events == [{"type": "fallback", "text": "Não sei responder isso."}]
