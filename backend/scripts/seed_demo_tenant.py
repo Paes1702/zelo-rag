@@ -1,5 +1,4 @@
 import asyncio
-import uuid
 
 from app.db import async_session_maker
 from app.models.document import Document, DocumentStatus

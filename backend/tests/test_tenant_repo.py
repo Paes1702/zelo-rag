@@ -4,7 +4,7 @@ from sqlalchemy import event
 
 from app.models.tenant import build_tenant
 from app.repositories.tenant_repo import TenantRepository
-from app.security import generate_api_key, hash_key, lookup_hash
+from app.security import generate_api_key, hash_key, lookup_hash, verify_key
 
 
 async def test_create_and_find_by_public_key(db_session):
@@ -93,6 +93,17 @@ async def test_build_tenant_populates_both_hash_and_lookup_columns():
     assert tenant.admin_key_hash.startswith("$argon2")
     assert public_key not in tenant.public_key_hash + tenant.public_key_lookup
     assert hash_key(public_key) != tenant.public_key_hash  # argon2 is salted
+
+
+def test_argon2_hash_still_verifies_the_raw_key():
+    """The argon2 at-rest hash is no longer on the authentication hot path (it
+    blocked the event loop), but it is still what the DB stores, so it must
+    remain a working verification of the key."""
+    key = generate_api_key("adm")
+    hashed = hash_key(key)
+
+    assert verify_key(key, hashed) is True
+    assert verify_key(generate_api_key("adm"), hashed) is False
 
 
 def test_lookup_hash_is_deterministic_and_key_specific():
