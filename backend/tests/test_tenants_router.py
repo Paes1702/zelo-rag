@@ -11,26 +11,34 @@ async def test_get_and_update_tenant_config(client, db_session):
 
     get_response = await client.get("/tenants/me", headers={"x-api-key": admin_key})
     assert get_response.status_code == 200
-    initial_body = get_response.json()
-    assert initial_body["name"] == "Acme"
+    assert get_response.json()["name"] == "Acme"
 
-    # Capture unpatched fields to verify they retain their values after PATCH
-    initial_system_prompt = initial_body["system_prompt"]
-    initial_temperature = initial_body["temperature"]
-
-    patch_response = await client.patch(
-        "/tenants/me", headers={"x-api-key": admin_key}, json={"assistant_name": "Zelo Bot", "top_k": 6}
+    # PATCH 1: Set system_prompt to custom, non-default value
+    custom_prompt = "Prompt customizado de teste"
+    patch1_response = await client.patch(
+        "/tenants/me",
+        headers={"x-api-key": admin_key},
+        json={"system_prompt": custom_prompt}
     )
-    assert patch_response.status_code == 200
-    body = patch_response.json()
+    assert patch1_response.status_code == 200
+    assert patch1_response.json()["system_prompt"] == custom_prompt
 
-    # Verify patched fields were updated
+    # PATCH 2: Update different fields (assistant_name, top_k)
+    # If exclude_unset=True is removed, this PATCH would reset system_prompt to default
+    patch2_response = await client.patch(
+        "/tenants/me",
+        headers={"x-api-key": admin_key},
+        json={"assistant_name": "Zelo Bot", "top_k": 6}
+    )
+    assert patch2_response.status_code == 200
+    body = patch2_response.json()
+
+    # Verify PATCH 2's fields were updated
     assert body["assistant_name"] == "Zelo Bot"
     assert body["top_k"] == 6
 
-    # Verify unpatched fields retained their original values (catches if exclude_unset=True is removed)
-    assert body["system_prompt"] == initial_system_prompt
-    assert body["temperature"] == initial_temperature
+    # Verify system_prompt (from PATCH 1) retained its custom value - catches if exclude_unset=True is removed
+    assert body["system_prompt"] == custom_prompt
 
 
 async def test_get_tenant_config_rejects_public_key(client, db_session):
