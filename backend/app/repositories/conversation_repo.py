@@ -22,10 +22,23 @@ class ConversationRepository:
         return conversation
 
     async def get_history(self, conversation_id: uuid.UUID, limit: int = 10) -> list[dict[str, str]]:
+        """Return the MOST RECENT `limit` messages, in chronological order.
+
+        Ordering ascending with a LIMIT takes the *oldest* rows, so the context
+        window froze on the conversation's opening exchange after ~5 turns and
+        the LLM never saw anything recent. Select descending to get the newest
+        window, then reverse it back into chronological order for the prompt.
+        `Message.id` is a deterministic tiebreaker for rows sharing a timestamp.
+        """
         result = await self.db.execute(
-            select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at).limit(limit)
+            select(Message)
+            .where(Message.conversation_id == conversation_id)
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(limit)
         )
-        return [{"role": m.role, "content": m.content} for m in result.scalars().all()]
+        recent = list(result.scalars().all())
+        recent.reverse()
+        return [{"role": m.role, "content": m.content} for m in recent]
 
     async def add_message(
         self,

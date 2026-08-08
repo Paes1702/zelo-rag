@@ -12,6 +12,15 @@ from app.services.ingestion_service import IngestionService
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+def _check_upload_size(content: bytes) -> None:
+    if len(content) > MAX_UPLOAD_BYTES:
+        # 413 as a literal: Starlette renamed its constant for this status code,
+        # so referencing either name breaks on the other version.
+        raise HTTPException(413, f"File exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)}MB upload limit")
+
 
 @router.post("", response_model=DocumentUploadResponse)
 async def upload_document(
@@ -21,6 +30,7 @@ async def upload_document(
     ingestion: IngestionService = Depends(get_ingestion_service),
 ):
     content = await file.read()
+    _check_upload_size(content)
     repo = DocumentRepository(db)
     document = await repo.create(
         Document(
@@ -40,7 +50,13 @@ async def upload_document(
             chunk_size=tenant.chunk_size,
             chunk_overlap=tenant.chunk_overlap,
         )
-    except ValueError as exc:
+    except Exception as exc:  # noqa: BLE001 - see comment below
+        # Deliberately broad: extraction libraries raise their own exception
+        # types (pypdf's PdfReadError for a corrupt PDF, python-docx's
+        # PackageNotFoundError / zipfile.BadZipFile for a corrupt DOCX) and none
+        # of them are ValueError. Letting those escape returned an uncaught 500
+        # *and* stranded the document row at status="processing" forever, with no
+        # way to retry or even see that it had failed.
         await repo.update_status(document, DocumentStatus.FAILED)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 
@@ -89,6 +105,7 @@ async def reindex_document(
     if document is None or document.tenant_id != tenant.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
     content = await file.read()
+    _check_upload_size(content)
     await ingestion.remove_document(tenant.id, document.id)
     try:
         chunks_indexed = await ingestion.ingest_document(
@@ -100,7 +117,13 @@ async def reindex_document(
             chunk_size=tenant.chunk_size,
             chunk_overlap=tenant.chunk_overlap,
         )
-    except ValueError as exc:
+    except Exception as exc:  # noqa: BLE001 - see comment below
+        # Deliberately broad: extraction libraries raise their own exception
+        # types (pypdf's PdfReadError for a corrupt PDF, python-docx's
+        # PackageNotFoundError / zipfile.BadZipFile for a corrupt DOCX) and none
+        # of them are ValueError. Letting those escape returned an uncaught 500
+        # *and* stranded the document row at status="processing" forever, with no
+        # way to retry or even see that it had failed.
         await repo.update_status(document, DocumentStatus.FAILED)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
 
