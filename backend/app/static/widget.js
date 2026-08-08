@@ -1,4 +1,45 @@
 (function () {
+  // SSE lines may be terminated by CRLF, LF or CR. sse-starlette emits CRLF,
+  // so splitting the stream on a bare "\n\n" never finds an event boundary.
+  const SSE_LINE = /\r\n|\n|\r/;
+  const SSE_EVENT_BOUNDARY = /\r\n\r\n|\n\n|\r\r/;
+
+  /**
+   * Split a read buffer into complete event blocks plus the trailing partial
+   * block, which stays buffered until the rest of it arrives.
+   */
+  function splitSseBuffer(buffer) {
+    const blocks = buffer.split(SSE_EVENT_BOUNDARY);
+    const rest = blocks.pop();
+    return { blocks, rest };
+  }
+
+  /**
+   * Parse one SSE event block into `{ event, data }`, per the SSE wire format.
+   *
+   * Two details matter and were both wrong before:
+   *  - Only ONE optional leading space is stripped after `data:`. Trimming the
+   *    whole field destroys the leading space of every LLM delta (" o",
+   *    " roteador"), turning "Reinicie o roteador" into "Reinicieoroteador".
+   *  - An event block may contain SEVERAL `data:` lines; sse-starlette emits one
+   *    per line of a multi-line payload. They are joined back with "\n", not
+   *    silently dropped after the first.
+   */
+  function parseSseEvent(block) {
+    const lines = block.split(SSE_LINE).filter((line) => line !== "" && !line.startsWith(":"));
+    if (lines.length === 0) return null;
+    let event = "message";
+    const dataLines = [];
+    for (const line of lines) {
+      if (line.startsWith("event:")) {
+        event = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice(5).replace(/^ /, ""));
+      }
+    }
+    return { event, data: dataLines.join("\n") };
+  }
+
   function createWidget({ apiBaseUrl, publicKey }) {
     const container = document.createElement("div");
     container.id = "zelo-widget";
@@ -45,19 +86,18 @@
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split("\n\n");
-        buffer = events.pop();
-        for (const raw of events) {
-          const lines = raw.split("\n");
-          const eventType = (lines.find((l) => l.startsWith("event:")) || "event: message").slice(7).trim();
-          const data = (lines.find((l) => l.startsWith("data:")) || "").slice(5).trim();
-          if (eventType === "message") answer += data;
-          if (eventType === "done") conversationId = data;
+        const { blocks, rest } = splitSseBuffer(buffer);
+        buffer = rest;
+        for (const block of blocks) {
+          const parsed = parseSseEvent(block);
+          if (parsed === null) continue;
+          if (parsed.event === "message") answer += parsed.data;
+          if (parsed.event === "done") conversationId = parsed.data;
         }
       }
       appendLine("Assistente: " + answer);
     });
   }
 
-  window.Zelo = { createWidget };
+  window.Zelo = { createWidget, parseSseEvent, splitSseBuffer };
 })();
