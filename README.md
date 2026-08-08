@@ -146,8 +146,13 @@ QDRANT_URL=http://qdrant:6333
 OLLAMA_BASE_URL=http://ollama:11434
 OLLAMA_CHAT_MODEL=llama3.1:8b
 OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+EMBEDDING_DIM=768
 MASTER_API_KEY=change-me-to-a-random-secret
 ```
+
+`EMBEDDING_DIM` must match the output dimension of `OLLAMA_EMBEDDING_MODEL`
+(768 for the default `nomic-embed-text`) — see
+[Changing the LLM / embedding model](#changing-the-llm--embedding-model).
 
 `MASTER_API_KEY` is the only value you must change before running for real —
 it's the credential that authorizes creating new tenants via `POST
@@ -156,15 +161,22 @@ experimentation only.
 
 ### Running migrations
 
-**`docker compose up` does not run database migrations by itself.** After
-the stack is up, run this once (and again after pulling any change that adds
-a migration):
+**Migrations run automatically.** The backend container's entrypoint
+(`backend/entrypoint.sh`) executes `alembic upgrade head` before starting
+uvicorn, so `docker compose up` produces a working stack with no manual step,
+and pulling a change that adds a migration applies it on the next restart. If a
+migration fails the container exits rather than serving against a stale schema.
+
+To run migrations by hand anyway — for example to inspect or roll back a
+schema change — the Alembic CLI is available inside the container:
 
 ```bash
 docker compose exec backend alembic upgrade head
+docker compose exec backend alembic current
+docker compose exec backend alembic downgrade -1
 ```
 
-This creates the four application tables (`tenants`, `documents`,
+The migrations create the four application tables (`tenants`, `documents`,
 `conversations`, `messages`) in Postgres.
 
 ### Running on CPU only
@@ -295,6 +307,31 @@ already present in the `ollama_data` volume — this runs automatically on
 every `ollama` container start, so pulling a newly-configured model is just
 a matter of restarting that one service.
 
+> ### ⚠️ Changing the embedding model requires two extra steps
+>
+> Swapping `OLLAMA_EMBEDDING_MODEL` for a model with a **different output
+> dimension** is not a drop-in change. `nomic-embed-text` emits 768-dimensional
+> vectors; `mxbai-embed-large`, for example, emits 1024. That number is baked
+> into each tenant's Qdrant collection when the collection is created, and a
+> collection's vector size **cannot be altered in place**. If you change the
+> model without doing the following, every upsert fails with a confusing
+> dimension-mismatch error:
+>
+> 1. **Set `EMBEDDING_DIM` in `.env`** to the new model's output dimension
+>    (it defaults to `768`, and is read by
+>    `backend/app/services/ingestion_service.py`). Getting this wrong is the
+>    single most common cause of that dimension-mismatch error.
+> 2. **Drop and reindex every tenant's collection.** Existing vectors were
+>    produced by the old model and are neither the right size nor comparable to
+>    the new model's vectors, so they must be regenerated — delete each
+>    `tenant_<tenant_id>` collection in Qdrant, then re-upload each tenant's
+>    documents (or `POST /documents/{id}/reindex` each one) so the pipeline
+>    recreates the collection at the new dimension.
+>
+> Changing only the **chat** model (`OLLAMA_CHAT_MODEL`, or a per-tenant
+> `llm_model`) has none of these consequences — nothing is stored in Qdrant for
+> it.
+
 ## Known limitation: rate limiting is not distributed
 
 Rate limiting (`backend/app/rate_limit.py`) is an in-memory, per-process
@@ -322,6 +359,7 @@ zelo-rag/
 ├── README.md
 ├── backend/
 │   ├── Dockerfile
+│   ├── entrypoint.sh                # runs `alembic upgrade head`, then uvicorn
 │   ├── pyproject.toml
 │   ├── alembic/                    # migrations (alembic upgrade head)
 │   ├── app/

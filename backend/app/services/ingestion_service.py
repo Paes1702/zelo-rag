@@ -1,11 +1,18 @@
 import uuid
 
+from app.config import settings
 from app.providers.embeddings.base import EmbeddingProvider
 from app.providers.vectorstore.base import VectorStore
 from app.services.chunking import chunk_text
 from app.services.extraction import extract_text
 
-EMBEDDING_DIM = 768  # nomic-embed-text output size
+# Vector size declared when a tenant's Qdrant collection is created. It must
+# match the output dimension of OLLAMA_EMBEDDING_MODEL — a mismatch makes every
+# upsert fail with a confusing dimension error. Configurable via EMBEDDING_DIM
+# so switching models does not require a code change; defaults to
+# nomic-embed-text's 768. Changing it requires reindexing every tenant, since a
+# collection's vector size cannot be altered in place.
+EMBEDDING_DIM = settings.embedding_dim
 
 
 def tenant_collection_name(tenant_id: uuid.UUID) -> str:
