@@ -11,18 +11,28 @@ from app.rate_limit import login_rate_limiter
 from app.repositories.admin_session_repo import AdminSessionRepository
 from app.repositories.admin_user_repo import AdminUserRepository
 from app.schemas.admin import AdminLoginRequest, AdminUserResponse
-from app.security import generate_session_token, verify_key
+from app.security import generate_session_token, hash_key, verify_key
 
 router = APIRouter(prefix="/admin", tags=["admin-auth"])
+
+# Hash de uma senha fictícia, calculado uma única vez na importação do módulo.
+# Usado como alvo do verify_key quando o e-mail não existe, pra que a chamada
+# argon2 (lenta e memory-hard) sempre rode — com ou sem admin_user — e o tempo
+# de resposta não vaze quais e-mails estão cadastrados (mesma disciplina de
+# hmac.compare_digest em deps.py::require_master_key).
+_DUMMY_PASSWORD_HASH = hash_key("dummy-password-for-timing-safety")
 
 
 @router.post("/login")
 async def login(payload: AdminLoginRequest, response: Response, db: AsyncSession = Depends(get_db)):
     login_rate_limiter.check(payload.email)
     admin_user = await AdminUserRepository(db).get_by_email(payload.email)
+    password_hash = admin_user.password_hash if admin_user is not None else _DUMMY_PASSWORD_HASH
+    password_ok = verify_key(payload.password, password_hash)
     # Mesma resposta pra e-mail inexistente e senha errada — não vaza qual dos
-    # dois estava incorreto.
-    if admin_user is None or not verify_key(payload.password, admin_user.password_hash):
+    # dois estava incorreto. verify_key roda sempre, mesmo com admin_user None,
+    # pra não vazar por timing quais e-mails existem (ver _DUMMY_PASSWORD_HASH).
+    if admin_user is None or not password_ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou senha inválidos")
 
     token = generate_session_token()

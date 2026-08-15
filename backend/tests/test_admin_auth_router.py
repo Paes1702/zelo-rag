@@ -1,6 +1,7 @@
 import pytest
 
 from app.rate_limit import login_rate_limiter
+from app.routers import admin_auth
 from tests.fixtures import create_logged_in_tenant
 
 
@@ -43,6 +44,32 @@ async def test_login_unknown_email_gives_same_error_as_wrong_password(client, db
 
     assert wrong_password.status_code == unknown_email.status_code == 401
     assert wrong_password.json() == unknown_email.json()
+
+
+async def test_login_calls_verify_key_even_when_email_is_unknown(client, db_session, monkeypatch):
+    # Guards against a timing side-channel: if verify_key (the slow argon2
+    # check) only runs when the e-mail exists, an attacker can enumerate
+    # registered admin e-mails by measuring response latency, since a
+    # non-existent e-mail would short-circuit and return almost instantly.
+    # This doesn't measure timing directly (unreliable in a unit test) — it
+    # asserts the behavioral property that makes the timing attack
+    # impossible: verify_key must be invoked unconditionally, even for an
+    # e-mail that was never registered.
+    calls = []
+    original_verify_key = admin_auth.verify_key
+
+    def spy_verify_key(raw_key, hashed):
+        calls.append((raw_key, hashed))
+        return original_verify_key(raw_key, hashed)
+
+    monkeypatch.setattr(admin_auth, "verify_key", spy_verify_key)
+
+    response = await client.post(
+        "/admin/login", json={"email": "nao-existe@acme.com", "password": "senha-qualquer"}
+    )
+
+    assert response.status_code == 401
+    assert calls, "verify_key was never called for an unknown e-mail — the login path short-circuits and leaks a timing side-channel"
 
 
 # NOTE: the plan's Task 6 draft of these tests targets `/tenants/me`, but that
