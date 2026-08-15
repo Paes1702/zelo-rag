@@ -54,3 +54,31 @@ def make_docx(*paragraphs: str) -> bytes:
         document.add_paragraph(paragraph)
     document.save(buffer)
     return buffer.getvalue()
+
+
+from app.models.admin_user import AdminUser
+from app.models.tenant import Tenant, build_tenant
+from app.repositories.admin_user_repo import AdminUserRepository
+from app.repositories.tenant_repo import TenantRepository
+from app.security import generate_api_key, hash_key
+
+
+async def create_logged_in_tenant(
+    client, db_session, name: str = "Acme", email: str = "dono@acme.com", password: str = "senha1234"
+) -> tuple[Tenant, AdminUser]:
+    """Create a tenant + its first admin, and log `client` in as that admin.
+
+    After this call, `client` carries a valid `zelo_session` cookie (httpx's
+    AsyncClient keeps a cookiejar automatically) — callers just make requests
+    against admin-protected endpoints with no extra headers, the same way a
+    logged-in browser would.
+    """
+    tenant = await TenantRepository(db_session).create(
+        build_tenant(name, generate_api_key("pub"), generate_api_key("adm"))
+    )
+    admin_user = await AdminUserRepository(db_session).create(
+        AdminUser(tenant_id=tenant.id, email=email, password_hash=hash_key(password))
+    )
+    login_response = await client.post("/admin/login", json={"email": email, "password": password})
+    assert login_response.status_code == 200, login_response.text
+    return tenant, admin_user

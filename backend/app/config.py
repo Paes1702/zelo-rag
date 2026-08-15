@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     # See "Changing the LLM / embedding model" in the README.
     embedding_dim: int = 768
     master_api_key: str = "dev-master-key"
+    # Muitas instalações desses clientes não terão TLS na frente do backend por
+    # padrão; quem tiver deve poder ligar essa flag.
+    session_cookie_secure: bool = False
 
 
 settings = Settings()
