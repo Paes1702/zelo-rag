@@ -69,28 +69,30 @@ returning tenant B's vectors. The tradeoff is collection-management overhead
 at tenant onboarding/offboarding, which is acceptable at the target scale
 (dozens to a few hundred tenants, not millions).
 
-### Two API keys per tenant (public + admin)
+### One public API key + per-person admin accounts (not a second shared key)
 
-Using a single shared key for both the chat widget and the admin panel would
-be a real security hole: the widget runs in the browser of anyone visiting a
-tenant's website, so its key is visible in `widget.js`/the network tab and
-can be extracted by anyone. If that same key also worked against admin
-endpoints, any site visitor could delete documents or read another tenant's
-metrics.
+Using a single shared credential for both the chat widget and admin actions
+would be a real security hole: the widget runs in the browser of anyone
+visiting a tenant's website, so its key is visible in `widget.js`/the network
+tab and can be extracted by anyone. If that same credential also worked
+against admin endpoints, any site visitor could delete documents or read
+another tenant's metrics.
 
-So every tenant has two keys, generated at onboarding and stored **hashed**
-(argon2) in the `tenants` table, never in plaintext:
+So a tenant has exactly one long-lived secret, its `public_key`, generated at
+onboarding and stored **hashed** (argon2) in the `tenants` table, never in
+plaintext:
 
 - `public_key` — embedded in `widget.js`, authenticates **only** `POST
   /chat`. Safe to expose to site visitors; the worst case if it leaks is
   chat abuse, which rate limiting mitigates.
-- `admin_key` — used only by the admin panel (document upload/management,
-  tenant configuration, metrics). Never shipped to the end-visitor's
-  browser, only given to the tenant's own operator.
 
-There is no separate user/password table in this MVP — each key is a
-per-tenant secret, not a per-person credential. Per-tenant user accounts are
-a natural future extension, not a blocker for the MVP.
+Admin access (document upload/management, tenant configuration, other
+admins, metrics) uses a completely different mechanism: per-person
+e-mail/password accounts (`admin_users`) and server-side sessions
+(`admin_sessions`, an `httpOnly` `zelo_session` cookie), not a shared secret
+at all — see [Creating a tenant](#creating-a-tenant) below. Every admin of a
+tenant has equal permissions; any admin can create, remove, or reset the
+password of another admin of the same company via `/admin/users`.
 
 ### GPU by default in Ollama
 
@@ -148,6 +150,9 @@ OLLAMA_CHAT_MODEL=llama3.1:8b
 OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 EMBEDDING_DIM=768
 MASTER_API_KEY=change-me-to-a-random-secret
+# Set to true if TLS terminates in front of the backend (marks the session
+# cookie Secure). Leave false for plain-HTTP local/on-prem installs.
+SESSION_COOKIE_SECURE=false
 ```
 
 `EMBEDDING_DIM` must match the output dimension of `OLLAMA_EMBEDDING_MODEL`
@@ -218,13 +223,28 @@ Content-Type: application/json
 x-master-key: <your MASTER_API_KEY>
 
 {
-  "name": "Empresa Demo"
+  "name": "Empresa Demo",
+  "admin_email": "dono@empresademo.com",
+  "admin_password": "escolha-uma-senha-forte"
 }
 ```
 
-The response contains `tenant_id`, `public_key` (`pub_...`) and `admin_key`
-(`adm_...`). **Both keys are only ever returned once, at creation time** —
-they're stored hashed, so save them immediately.
+The response contains `tenant_id`, `public_key` (`pub_...`, embedded in the
+widget) and `admin_email`. The admin logs in at `/static/admin/index.html`
+with that e-mail and the password given above — there is no separate admin
+key anymore. Once logged in, that admin can create additional admin accounts
+for the same company from the "Administradores" section of the panel; every
+admin of a tenant has the same permissions.
+
+> The bundled admin panel (`backend/app/static/admin/index.html`) hasn't
+> been rebuilt for this login flow yet — it still shows an old "Admin key"
+> field, which no longer does anything now that `admin_key` has been
+> removed. Until it's rebuilt, use the API directly: `POST /admin/login`
+> followed by the session-cookie-based requests in `requests/zelo.http`
+> (peer admin management is `GET`/`POST /admin/users` and `DELETE`/`POST
+> /admin/users/{id}/...`). Any HTTP client that persists cookies across
+> requests — including `.http` REST clients — works the same way a
+> logged-in browser would once the panel catches up.
 
 **Option B — the seed script**, which creates a demo tenant *and* ingests a
 sample FAQ document in one step, useful for trying out the whole pipeline
@@ -234,16 +254,18 @@ without manually uploading anything:
 docker compose exec backend python -m scripts.seed_demo_tenant
 ```
 
-This prints the demo tenant's `tenant_id`, `public_key` and `admin_key` to
+This prints the demo tenant's `tenant_id`, `public_key`, and the demo
+admin's login e-mail/password (`admin@demo.zelo` / `trocar-esta-senha`) to
 stdout.
 
 ## Uploading documents
 
-With a tenant's `admin_key`:
+Once logged in as an admin (`POST /admin/login` sets the `zelo_session`
+cookie — see [Creating a tenant](#creating-a-tenant) above), that same
+session covers document requests too:
 
 ```http
 POST http://localhost:8000/documents
-x-api-key: <admin_key>
 Content-Type: multipart/form-data; boundary=boundary
 
 --boundary
@@ -262,6 +284,15 @@ an existing document). Upload triggers text extraction (plain text, PDF via
 size/overlap, embedding, and upsert into that tenant's Qdrant collection —
 all synchronously in the request.
 
+### Document relevance filtering
+
+If a tenant sets a "bot scope" (in the admin panel's config page, or via
+`PATCH /tenants/me` with `{"bot_scope": "..."}`) — a free-text description of
+what the assistant is meant to help with — every upload is checked against it
+before indexing. The tenant's own LLM judges whether the document is on-topic;
+a document judged completely unrelated is rejected with a 400 and the reason.
+Leaving `bot_scope` empty (the default) disables this check entirely.
+
 ## Integrating the widget
 
 Add this to any page on the tenant's website:
@@ -276,16 +307,19 @@ Add this to any page on the tenant's website:
 </script>
 ```
 
-Use the tenant's `public_key` here — never the `admin_key`, since this code
-runs in every visitor's browser. The widget renders a small chat box,
+Use the tenant's `public_key` here — never an admin login credential, since
+this code runs in every visitor's browser. The widget renders a small chat box,
 streams the assistant's answer via Server-Sent Events, and shows the
 retrieved source chunks alongside the response.
 
 ## Opening the admin panel
 
-Open `http://localhost:8000/static/admin/index.html` in a browser, paste the
-tenant's `admin_key` into the "Admin key" field. From there you can list,
-upload, and delete documents for that tenant.
+`http://localhost:8000/static/admin/index.html` is a minimal,
+pre-existing document-management page and hasn't been rebuilt for the new
+login/session flow yet (see the callout in [Creating a
+tenant](#creating-a-tenant) above) — until it is, manage documents, tenant
+config, and other admins via the API directly, using `POST /admin/login`
+plus the session-cookie-based requests in `requests/zelo.http`.
 
 ## Changing the LLM / embedding model
 
@@ -296,10 +330,18 @@ Two ways to change models:
   `docker compose up -d ollama` so the entrypoint script
   (`ollama/entrypoint.sh`) pulls the newly-configured model if it isn't
   already present locally.
-- **Per-tenant override**: `PATCH /tenants/me` (with that tenant's
-  `admin_key`) accepts an `llm_model` field to override the chat model for
-  just that tenant, without changing the platform default. See
-  `requests/zelo.http`'s `### Update tenant config` example.
+- **Per-tenant override**: `PATCH /tenants/me` (as a logged-in admin — see
+  [Creating a tenant](#creating-a-tenant) above) accepts an `llm_model` field
+  to override the chat model for just that tenant, without changing the
+  platform default. See `requests/zelo.http`'s `### Update tenant config`
+  example.
+
+The admin panel's config page offers two curated chat-model presets —
+`llama3.1:8b` ("Padrão — recomendado com GPU") and `llama3.2:3b` ("Leve —
+recomendado sem GPU/CPU") — plus a free-text field for any other model. Note
+that selecting a model not yet pulled into the `ollama_data` volume requires
+running `docker compose exec ollama ollama pull <model>` once before it will
+work.
 
 `ollama/entrypoint.sh` runs `ollama serve`, waits for it to become ready,
 then pulls `$OLLAMA_CHAT_MODEL` and `$OLLAMA_EMBEDDING_MODEL` if they aren't
@@ -366,7 +408,8 @@ zelo-rag/
 │   │   ├── main.py                 # FastAPI app, router + static mounting
 │   │   ├── config.py               # settings via pydantic-settings
 │   │   ├── deps.py                 # auth (API key/master key), DI wiring
-│   │   ├── routers/                # chat.py, documents.py, tenants.py, platform.py, metrics.py
+│   │   ├── routers/                # chat.py, documents.py, tenants.py, platform.py,
+│   │   │                           # metrics.py, admin_auth.py, admin_users.py
 │   │   ├── services/                # ingestion_service.py, rag_service.py, metrics_service.py
 │   │   ├── repositories/            # Postgres access (SQLAlchemy)
 │   │   ├── providers/               # swappable LLM / embedding / vector store abstractions
@@ -387,8 +430,11 @@ zelo-rag/
 - A backoffice UI for the platform owner to create/manage tenants (tenant
   creation is via the master-key-protected `POST /platform/tenants`
   endpoint or the seed script, documented above).
-- Per-tenant user/password login (the two API keys cover authentication for
-  this MVP).
+- Differentiated admin roles (owner vs. member) — every admin of a tenant has
+  equal permissions.
+- Password reset via e-mail (no SMTP infrastructure in this project) —
+  mitigated by any admin resetting another admin's password directly via
+  `POST /admin/users/{id}/reset-password`.
 - Distributed rate limiting across multiple backend replicas (see
   [Known limitation](#known-limitation-rate-limiting-is-not-distributed)
   above).

@@ -1,7 +1,6 @@
 @baseUrl = http://localhost:8000
 @masterKey = change-me-to-a-random-secret
 @publicKey = pub_xxxxx
-@adminKey = adm_xxxxx
 
 ### Health check
 GET {{baseUrl}}/health
@@ -12,26 +11,38 @@ Content-Type: application/json
 x-master-key: {{masterKey}}
 
 {
-  "name": "Empresa Demo"
+  "name": "Empresa Demo",
+  "admin_email": "dono@empresademo.com",
+  "admin_password": "escolha-uma-senha-forte"
 }
 
-### Get tenant config (admin key)
-GET {{baseUrl}}/tenants/me
-x-api-key: {{adminKey}}
+### Admin login
+# Uses the seed script's demo admin (`docker compose exec backend python -m
+# scripts.seed_demo_tenant`). If you ran "Create tenant" above instead, log
+# in with those credentials here. A successful login sets the `zelo_session`
+# cookie, which every request below rides on — no more per-request header.
+POST {{baseUrl}}/admin/login
+Content-Type: application/json
 
-### Update tenant config (admin key)
+{
+  "email": "admin@demo.zelo",
+  "password": "trocar-esta-senha"
+}
+
+### Get tenant config
+GET {{baseUrl}}/tenants/me
+
+### Update tenant config
 PATCH {{baseUrl}}/tenants/me
 Content-Type: application/json
-x-api-key: {{adminKey}}
 
 {
   "assistant_name": "Zelo Bot",
   "min_score": 0.55
 }
 
-### Upload document (admin key)
+### Upload document
 POST {{baseUrl}}/documents
-x-api-key: {{adminKey}}
 Content-Type: multipart/form-data; boundary=boundary
 
 --boundary
@@ -41,9 +52,37 @@ Content-Type: text/plain
 Como resetar sua senha: acesse configuracoes > seguranca.
 --boundary--
 
-### List documents (admin key)
+### List documents
 GET {{baseUrl}}/documents
-x-api-key: {{adminKey}}
+
+### List admins (peer admin management)
+GET {{baseUrl}}/admin/users
+
+### Create admin (peer)
+POST {{baseUrl}}/admin/users
+Content-Type: application/json
+
+{
+  "email": "colega@demo.zelo",
+  "password": "outra-senha-forte"
+}
+
+### Reset a peer admin's password
+# Replace {id} with an id from "List admins" above.
+POST {{baseUrl}}/admin/users/{id}/reset-password
+Content-Type: application/json
+
+{
+  "new_password": "nova-senha-ainda-mais-forte"
+}
+
+### Remove a peer admin
+# Replace {id} with an id from "List admins" above. Fails with 400 if it's
+# the tenant's last remaining admin.
+DELETE {{baseUrl}}/admin/users/{id}
+
+### Admin logout
+POST {{baseUrl}}/admin/logout
 
 ### Chat (public key)
 POST {{baseUrl}}/chat
@@ -54,6 +93,5 @@ x-api-key: {{publicKey}}
   "message": "Como eu reseto minha senha?"
 }
 
-### Metrics (admin key)
+### Metrics
 GET {{baseUrl}}/metrics
-x-api-key: {{adminKey}}
