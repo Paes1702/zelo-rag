@@ -44,7 +44,11 @@
     const container = document.createElement("div");
     container.id = "zelo-widget";
     container.innerHTML = `
-      <div id="zelo-log" style="height:300px;overflow-y:auto;border:1px solid #ccc;padding:8px;"></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid #ece8fb;font-family:sans-serif">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InplbG9HcmFkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdjNWNmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1YTNjZGMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE2IiBmaWxsPSJ1cmwoI3plbG9HcmFkKSIvPgogIDxjaXJjbGUgY3g9IjI2IiBjeT0iMzAiIHI9IjE0IiBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuNTUiLz4KICA8Y2lyY2xlIGN4PSIzOCIgY3k9IjM2IiByPSIxNCIgZmlsbD0iI2ZmZmZmZiIvPgo8L3N2Zz4=" width="20" height="20" alt="" />
+        <strong style="font-size:13px;color:#2a2140">Assistente</strong>
+      </div>
+      <div id="zelo-log" style="height:300px;overflow-y:auto;border:1px solid #ccc;border-top:none;padding:8px;font-family:sans-serif"></div>
       <form id="zelo-form">
         <input id="zelo-input" type="text" placeholder="Digite sua pergunta..." style="width:80%;" />
         <button type="submit">Enviar</button>
