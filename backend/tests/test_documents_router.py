@@ -290,3 +290,85 @@ async def test_upload_allowed_when_bot_scope_is_unset(client, db_session):
     finally:
         app.dependency_overrides.pop(get_ingestion_service, None)
         app.dependency_overrides.pop(get_relevance_gate, None)
+
+
+class ExplodingLLM:
+    """Proves the relevance gate is never consulted when excerpt extraction
+    fails: if `check()` were called despite the extraction failure, this
+    would raise and the request would 500 instead of the clean 400 asserted
+    below."""
+
+    async def stream_chat(self, messages, model, temperature):
+        raise AssertionError("relevance gate must not be called when excerpt extraction fails")
+        yield  # pragma: no cover
+
+
+async def test_upload_with_scope_configured_and_corrupt_file_fails_open_on_relevance_check(client, db_session):
+    """Excerpt extraction for the relevance check can fail independently of
+    whether bot_scope is configured (corrupt/unsupported file). That must
+    fail OPEN — skip the relevance check entirely, without calling the LLM —
+    and fall through to the existing extraction-error handling, which
+    creates the document row and marks it FAILED. This proves the two error
+    paths (relevance-gate rejection vs. extraction-error rejection) don't
+    collide."""
+    await create_logged_in_tenant(client, db_session)
+    _override_ingestion()
+    await client.patch("/tenants/me", json={"bot_scope": "Suporte sobre Pix"})
+    app.dependency_overrides[get_relevance_gate] = lambda: RelevanceGate(ExplodingLLM())
+
+    try:
+        response = await client.post(
+            "/documents",
+            files={"file": ("corrompido.pdf", io.BytesIO(b"nao sou um pdf"), PDF_CONTENT_TYPE)},
+        )
+        assert response.status_code == 400, response.text
+
+        listed = await client.get("/documents")
+    finally:
+        app.dependency_overrides.pop(get_ingestion_service, None)
+        app.dependency_overrides.pop(get_relevance_gate, None)
+
+    # A document row exists and is FAILED: proof this went through the
+    # normal extraction-error path, not the relevance-gate's own 400 (which
+    # never creates a row).
+    assert [d["status"] for d in listed.json()] == ["failed"]
+
+
+async def test_reindex_with_scope_configured_and_unsupported_content_type_fails_open_on_relevance_check(
+    client, db_session
+):
+    """Same as above, for reindex_document: the excerpt is derived from the
+    document's stored content_type, and if that extraction fails, the
+    relevance check must be skipped rather than blocking or erroring."""
+    await create_logged_in_tenant(client, db_session)
+    _override_ingestion()
+
+    upload_response = await client.post(
+        "/documents",
+        files={"file": ("manual.txt", io.BytesIO(b"Conteudo valido para indexacao inicial."), "text/plain")},
+    )
+    assert upload_response.status_code == 200
+    document_id = upload_response.json()["id"]
+
+    repo = DocumentRepository(db_session)
+    document = await repo.get_by_id(uuid.UUID(document_id))
+    document.content_type = "application/octet-stream"
+    await db_session.commit()
+
+    await client.patch("/tenants/me", json={"bot_scope": "Suporte sobre Pix"})
+    app.dependency_overrides[get_relevance_gate] = lambda: RelevanceGate(ExplodingLLM())
+
+    try:
+        reindex_response = await client.post(
+            f"/documents/{document_id}/reindex",
+            files={"file": ("broken.bin", io.BytesIO(b"binary data"), "application/octet-stream")},
+        )
+        assert reindex_response.status_code == 400, reindex_response.text
+
+        list_response = await client.get("/documents")
+    finally:
+        app.dependency_overrides.pop(get_ingestion_service, None)
+        app.dependency_overrides.pop(get_relevance_gate, None)
+
+    statuses_by_id = {d["id"]: d["status"] for d in list_response.json()}
+    assert statuses_by_id[document_id] == "failed"
