@@ -9,7 +9,7 @@ from app.security import generate_api_key, hash_key
 
 async def _make_tenant(db_session, name="Acme"):
     return await TenantRepository(db_session).create(
-        build_tenant(name, generate_api_key("pub"), generate_api_key("adm"))
+        build_tenant(name, generate_api_key("pub"))
     )
 
 

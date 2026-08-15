@@ -10,7 +10,7 @@ from app.security import generate_api_key, generate_session_token, hash_key
 
 async def _make_admin(db_session) -> AdminUser:
     tenant = await TenantRepository(db_session).create(
-        build_tenant("Acme", generate_api_key("pub"), generate_api_key("adm"))
+        build_tenant("Acme", generate_api_key("pub"))
     )
     return await AdminUserRepository(db_session).create(
         AdminUser(tenant_id=tenant.id, email="dono@acme.com", password_hash=hash_key("senha1234"))

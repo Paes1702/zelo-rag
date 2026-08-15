@@ -24,17 +24,6 @@ async def get_tenant_by_public_key(
     return tenant
 
 
-async def get_tenant_by_admin_key(
-    x_api_key: str = Header(...),
-    db: AsyncSession = Depends(get_db),
-) -> Tenant:
-    rate_limiter.check(x_api_key)
-    tenant = await TenantRepository(db).find_by_admin_key(x_api_key)
-    if tenant is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid API key")
-    return tenant
-
-
 async def require_master_key(x_master_key: str = Header(...)) -> None:
     # Constant-time comparison: the master key is the platform's
     # highest-privilege credential, so a plain `!=` would leak a timing

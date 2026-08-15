@@ -16,9 +16,9 @@ class FakeRAGService:
 
 
 async def test_chat_streams_response_and_persists_messages(client, db_session):
-    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
+    public_key = generate_api_key("pub")
     await TenantRepository(db_session).create(
-        build_tenant("Acme", public_key, admin_key)
+        build_tenant("Acme", public_key)
     )
     app.dependency_overrides[get_rag_service] = lambda: FakeRAGService()
 
@@ -51,7 +51,7 @@ async def test_chat_streams_response_and_persists_messages(client, db_session):
 async def test_chat_rejects_admin_key(client, db_session):
     public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
     await TenantRepository(db_session).create(
-        build_tenant("Acme", public_key, admin_key)
+        build_tenant("Acme", public_key)
     )
     response = await client.post("/chat", headers={"x-api-key": admin_key}, json={"message": "oi"})
     assert response.status_code == 401
@@ -64,9 +64,9 @@ class FakeFailingRAGService:
 
 
 async def test_chat_persists_partial_message_when_stream_errors(client, db_session):
-    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
+    public_key = generate_api_key("pub")
     tenant = await TenantRepository(db_session).create(
-        build_tenant("Acme", public_key, admin_key)
+        build_tenant("Acme", public_key)
     )
     conversation = await ConversationRepository(db_session).get_or_create(tenant.id, None)
     app.dependency_overrides[get_rag_service] = lambda: FakeFailingRAGService()
@@ -92,8 +92,8 @@ async def test_chat_persists_partial_message_when_stream_errors(client, db_sessi
 
 
 async def test_chat_rejects_empty_message(client, db_session):
-    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
-    await TenantRepository(db_session).create(build_tenant("Acme", public_key, admin_key))
+    public_key = generate_api_key("pub")
+    await TenantRepository(db_session).create(build_tenant("Acme", public_key))
 
     response = await client.post("/chat", headers={"x-api-key": public_key}, json={"message": "   "[:0]})
 
@@ -102,8 +102,8 @@ async def test_chat_rejects_empty_message(client, db_session):
 
 async def test_chat_rejects_oversized_message(client, db_session):
     """An unbounded message goes straight into the embedder and the LLM context."""
-    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
-    await TenantRepository(db_session).create(build_tenant("Acme", public_key, admin_key))
+    public_key = generate_api_key("pub")
+    await TenantRepository(db_session).create(build_tenant("Acme", public_key))
 
     response = await client.post(
         "/chat", headers={"x-api-key": public_key}, json={"message": "a" * 4001}

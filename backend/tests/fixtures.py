@@ -74,7 +74,7 @@ async def create_logged_in_tenant(
     logged-in browser would.
     """
     tenant = await TenantRepository(db_session).create(
-        build_tenant(name, generate_api_key("pub"), generate_api_key("adm"))
+        build_tenant(name, generate_api_key("pub"))
     )
     admin_user = await AdminUserRepository(db_session).create(
         AdminUser(tenant_id=tenant.id, email=email, password_hash=hash_key(password))

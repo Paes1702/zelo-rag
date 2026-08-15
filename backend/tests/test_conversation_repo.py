@@ -6,7 +6,7 @@ from app.security import generate_api_key
 
 async def test_get_or_create_and_history(db_session):
     tenant = await TenantRepository(db_session).create(
-        build_tenant("Acme", generate_api_key("pub"), generate_api_key("adm"))
+        build_tenant("Acme", generate_api_key("pub"))
     )
     repo = ConversationRepository(db_session)
 
@@ -29,7 +29,7 @@ async def test_get_history_returns_the_most_recent_messages(db_session):
     anything recent — indistinguishable from model quality degradation.
     """
     tenant = await TenantRepository(db_session).create(
-        build_tenant("Acme", generate_api_key("pub"), generate_api_key("adm"))
+        build_tenant("Acme", generate_api_key("pub"))
     )
     repo = ConversationRepository(db_session)
     conversation = await repo.get_or_create(tenant.id, None)
@@ -57,7 +57,7 @@ async def test_get_history_returns_the_most_recent_messages(db_session):
 
 async def test_get_history_is_scoped_to_its_conversation(db_session):
     tenant = await TenantRepository(db_session).create(
-        build_tenant("Acme", generate_api_key("pub"), generate_api_key("adm"))
+        build_tenant("Acme", generate_api_key("pub"))
     )
     repo = ConversationRepository(db_session)
     first = await repo.get_or_create(tenant.id, None)

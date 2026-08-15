@@ -33,7 +33,6 @@ def _tenant() -> Tenant:
     return Tenant(
         name="Acme",
         public_key_hash="x",
-        admin_key_hash="y",
         min_score=0.5,
         top_k=4,
         fallback_message="Não sei responder isso.",

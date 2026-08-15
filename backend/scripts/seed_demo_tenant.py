@@ -23,8 +23,7 @@ async def main() -> None:
     async with async_session_maker() as db:
         tenant_repo = TenantRepository(db)
         public_key = generate_api_key("pub")
-        admin_key = generate_api_key("adm")
-        tenant = await tenant_repo.create(build_tenant("Empresa Demo", public_key, admin_key))
+        tenant = await tenant_repo.create(build_tenant("Empresa Demo", public_key))
 
         document_repo = DocumentRepository(db)
         document = await document_repo.create(
@@ -50,7 +49,9 @@ async def main() -> None:
 
         print(f"Tenant criado: {tenant.id}")
         print(f"public_key (widget): {public_key}")
-        print(f"admin_key (admin):   {admin_key}")
+        # Admin login is now email/password (see app/routers/admin_auth.py) —
+        # Task 9 wires this script up to create a real AdminUser and print its
+        # credentials. Until then there is no admin_key to print.
 
 
 if __name__ == "__main__":

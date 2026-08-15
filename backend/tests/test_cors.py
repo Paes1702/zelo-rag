@@ -30,8 +30,8 @@ async def test_chat_preflight_is_allowed_cross_origin(client):
 
 
 async def test_chat_response_carries_cors_header(client, db_session):
-    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
-    await TenantRepository(db_session).create(build_tenant("Acme", public_key, admin_key))
+    public_key = generate_api_key("pub")
+    await TenantRepository(db_session).create(build_tenant("Acme", public_key))
 
     # Even a rejected request must carry the CORS header, otherwise the browser
     # hides the real status code from the widget and reports an opaque failure.

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
-from app.deps import get_ingestion_service, get_tenant_by_admin_key
+from app.deps import get_current_tenant_from_session, get_ingestion_service
 from app.models.document import Document, DocumentStatus
 from app.repositories.document_repo import DocumentRepository
 from app.schemas.document import DocumentResponse, DocumentUploadResponse
@@ -25,7 +25,7 @@ def _check_upload_size(content: bytes) -> None:
 @router.post("", response_model=DocumentUploadResponse)
 async def upload_document(
     file: UploadFile = File(...),
-    tenant=Depends(get_tenant_by_admin_key),
+    tenant=Depends(get_current_tenant_from_session),
     db: AsyncSession = Depends(get_db),
     ingestion: IngestionService = Depends(get_ingestion_service),
 ):
@@ -72,7 +72,7 @@ async def upload_document(
 
 
 @router.get("", response_model=list[DocumentResponse])
-async def list_documents(tenant=Depends(get_tenant_by_admin_key), db: AsyncSession = Depends(get_db)):
+async def list_documents(tenant=Depends(get_current_tenant_from_session), db: AsyncSession = Depends(get_db)):
     documents = await DocumentRepository(db).list_by_tenant(tenant.id)
     return [DocumentResponse.model_validate(d) for d in documents]
 
@@ -80,7 +80,7 @@ async def list_documents(tenant=Depends(get_tenant_by_admin_key), db: AsyncSessi
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_document(
     document_id: uuid.UUID,
-    tenant=Depends(get_tenant_by_admin_key),
+    tenant=Depends(get_current_tenant_from_session),
     db: AsyncSession = Depends(get_db),
     ingestion: IngestionService = Depends(get_ingestion_service),
 ):
@@ -96,7 +96,7 @@ async def delete_document(
 async def reindex_document(
     document_id: uuid.UUID,
     file: UploadFile = File(...),
-    tenant=Depends(get_tenant_by_admin_key),
+    tenant=Depends(get_current_tenant_from_session),
     db: AsyncSession = Depends(get_db),
     ingestion: IngestionService = Depends(get_ingestion_service),
 ):

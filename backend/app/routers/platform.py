@@ -15,5 +15,5 @@ router = APIRouter(prefix="/platform", tags=["platform"], dependencies=[Depends(
 async def create_tenant(payload: TenantCreateRequest, db: AsyncSession = Depends(get_db)):
     public_key = generate_api_key("pub")
     admin_key = generate_api_key("adm")
-    tenant = await TenantRepository(db).create(build_tenant(payload.name, public_key, admin_key))
+    tenant = await TenantRepository(db).create(build_tenant(payload.name, public_key))
     return TenantCreateResponse(tenant_id=tenant.id, public_key=public_key, admin_key=admin_key)

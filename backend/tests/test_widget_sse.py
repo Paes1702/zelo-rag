@@ -57,8 +57,8 @@ class FakeMultilineRAGService:
 
 
 async def _stream_text(client, db_session, fake_service) -> str:
-    public_key, admin_key = generate_api_key("pub"), generate_api_key("adm")
-    await TenantRepository(db_session).create(build_tenant("Acme", public_key, admin_key))
+    public_key = generate_api_key("pub")
+    await TenantRepository(db_session).create(build_tenant("Acme", public_key))
     app.dependency_overrides[get_rag_service] = lambda: fake_service
     try:
         response = await client.post("/chat", headers={"x-api-key": public_key}, json={"message": "oi"})
