@@ -2,53 +2,61 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>Zelo — Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zelo — Painel Admin</title>
+    <link rel="icon" href="/static/logo.svg" />
+    <script src="/static/theme.js"></script>
+    <link rel="stylesheet" href="/static/shared.css" />
   </head>
   <body>
-    <h1>Zelo — Documentos</h1>
-    <label>Admin key: <input id="admin-key" type="password" /></label>
-    <form id="upload-form">
-      <input id="file-input" type="file" required />
-      <button type="submit">Enviar documento</button>
-    </form>
-    <ul id="doc-list"></ul>
+    <div id="login-screen" class="zlogin-wrap">
+      <div class="zcard zlogin-card">
+        <img src="/static/logo.svg" alt="Zelo" />
+        <h2>Entrar no painel</h2>
+        <p>Use a conta de administrador da sua empresa.</p>
+        <div id="login-error"></div>
+        <form id="login-form">
+          <div class="zfield">
+            <label for="login-email">E-mail</label>
+            <input class="zinput" id="login-email" type="email" required autocomplete="username" />
+          </div>
+          <div class="zfield">
+            <label for="login-password">Senha</label>
+            <input class="zinput" id="login-password" type="password" required autocomplete="current-password" />
+          </div>
+          <button class="zbtn zbtn-primary" type="submit" style="width:100%">Entrar</button>
+        </form>
+      </div>
+    </div>
 
-    <script>
-      const adminKeyInput = document.getElementById("admin-key");
-      const docList = document.getElementById("doc-list");
+    <div id="app-screen" class="zapp" hidden>
+      <nav class="zsidebar">
+        <div class="zsidebar-brand">
+          <img src="/static/logo.svg" alt="Zelo" />
+          <span>Zelo</span>
+        </div>
+        <button class="zsidebar-item active" data-section="documents">📄 Documentos</button>
+        <button class="zsidebar-item" data-section="config">⚙️ Configurações do bot</button>
+        <button class="zsidebar-item" data-section="metrics">📊 Métricas</button>
+        <button class="zsidebar-item" data-section="admins">👤 Administradores</button>
+      </nav>
+      <main class="zmain">
+        <div class="ztopbar">
+          <div class="zwhoami">Logado como <span id="whoami-email"></span></div>
+          <button class="zbtn zbtn-ghost" id="logout-button">Sair</button>
+        </div>
+        <section id="section-documents" class="zsection"></section>
+        <section id="section-config" class="zsection" hidden></section>
+        <section id="section-metrics" class="zsection" hidden></section>
+        <section id="section-admins" class="zsection" hidden></section>
+      </main>
+    </div>
 
-      async function refreshDocuments() {
-        const response = await fetch("/documents", { headers: { "x-api-key": adminKeyInput.value } });
-        const documents = await response.json();
-        docList.innerHTML = "";
-        for (const doc of documents) {
-          const item = document.createElement("li");
-          item.textContent = `${doc.title} (${doc.status}) `;
-          const deleteButton = document.createElement("button");
-          deleteButton.textContent = "Remover";
-          deleteButton.onclick = async () => {
-            await fetch(`/documents/${doc.id}`, { method: "DELETE", headers: { "x-api-key": adminKeyInput.value } });
-            refreshDocuments();
-          };
-          item.appendChild(deleteButton);
-          docList.appendChild(item);
-        }
-      }
-
-      document.getElementById("upload-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const file = document.getElementById("file-input").files[0];
-        const formData = new FormData();
-        formData.append("file", file);
-        await fetch("/documents", {
-          method: "POST",
-          headers: { "x-api-key": adminKeyInput.value },
-          body: formData,
-        });
-        refreshDocuments();
-      });
-
-      adminKeyInput.addEventListener("change", refreshDocuments);
-    </script>
+    <script src="/static/admin/api.js"></script>
+    <script src="/static/admin/documents.js"></script>
+    <script src="/static/admin/config.js"></script>
+    <script src="/static/admin/metrics.js"></script>
+    <script src="/static/admin/admins.js"></script>
+    <script src="/static/admin/app.js"></script>
   </body>
 </html>
