@@ -37,6 +37,9 @@ class Tenant(Base):
     chunk_overlap: Mapped[int] = mapped_column(Integer, default=100)
     min_score: Mapped[float] = mapped_column(Float, default=0.5)
     fallback_message: Mapped[str] = mapped_column(String, default=DEFAULT_FALLBACK_MESSAGE)
+    # Texto livre com os objetivos/assuntos do bot. Vazio = sem filtro de
+    # relevância no upload de documentos e sem instrução extra de escopo.
+    bot_scope: Mapped[str] = mapped_column(String, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

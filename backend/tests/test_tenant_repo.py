@@ -111,3 +111,8 @@ def test_lookup_hash_is_deterministic_and_key_specific():
     assert lookup_hash(key) == lookup_hash(key)
     assert len(lookup_hash(key)) == 64
     assert lookup_hash(key) != lookup_hash(generate_api_key("pub"))
+
+
+async def test_build_tenant_defaults_bot_scope_to_empty_string(db_session):
+    tenant = await TenantRepository(db_session).create(build_tenant("Acme", generate_api_key("pub"), generate_api_key("adm")))
+    assert tenant.bot_scope == ""
