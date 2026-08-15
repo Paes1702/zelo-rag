@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zelo — Chat</title>
+    <link rel="icon" href="/static/logo.svg" />
+    <script src="/static/theme.js"></script>
+    <link rel="stylesheet" href="/static/shared.css" />
+    <style>
+      body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--zelo-grad-bg); }
+      .zchat { width: 420px; max-width: 92vw; background: var(--zelo-surface); border-radius: var(--zelo-radius-lg); box-shadow: var(--zelo-shadow-lg); overflow: hidden; display: flex; flex-direction: column; height: 600px; }
+      .zchat-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--zelo-border); }
+      .zchat-header img { width: 32px; height: 32px; }
+      .zchat-header .zchat-title { font-weight: 700; font-size: 14px; }
+      .zchat-header .zchat-subtitle { font-size: 11px; color: var(--zelo-text-muted); }
+      .zchat-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+      .zbubble { max-width: 82%; padding: 10px 14px; border-radius: 16px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+      .zbubble.bot { background: var(--zelo-bg); align-self: flex-start; border-bottom-left-radius: 4px; }
+      .zbubble.user { background: var(--zelo-grad); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+      .zsources { font-size: 11px; color: var(--zelo-text-muted); margin-top: 4px; }
+      .zchat-input-row { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--zelo-border); }
+      .zchat-input-row input { flex: 1; }
+      .zchat-input-row button { border-radius: 50%; width: 36px; height: 36px; padding: 0; }
+      .zsetup-message { max-width: 420px; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div id="setup-message" class="zcard zsetup-message" hidden>
+      <h2>Chave pública não informada</h2>
+      <p>Adicione <code>?key=pub_...</code> à URL desta página com a chave pública do tenant que você quer testar.</p>
+    </div>
+
+    <div id="chat-app" class="zchat" hidden>
+      <div class="zchat-header">
+        <img src="/static/logo.svg" alt="" />
+        <div>
+          <div class="zchat-title" id="chat-title"></div>
+          <div class="zchat-subtitle">Powered by Zelo</div>
+        </div>
+      </div>
+      <div class="zchat-body" id="chat-body"></div>
+      <form class="zchat-input-row" id="chat-form">
+        <input class="zinput" id="chat-input" placeholder="Digite sua pergunta..." autocomplete="off" />
+        <button class="zbtn zbtn-primary" type="submit">➤</button>
+      </form>
+    </div>
+
+    <script src="/static/chat/chat.js"></script>
+  </body>
+</html>
