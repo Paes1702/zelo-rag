@@ -25,7 +25,7 @@ _DUMMY_PASSWORD_HASH = hash_key("dummy-password-for-timing-safety")
 
 @router.post("/login")
 async def login(payload: AdminLoginRequest, response: Response, db: AsyncSession = Depends(get_db)):
-    login_rate_limiter.check(payload.email)
+    rate_limit_token = login_rate_limiter.check(payload.email)
     admin_user = await AdminUserRepository(db).get_by_email(payload.email)
     password_hash = admin_user.password_hash if admin_user is not None else _DUMMY_PASSWORD_HASH
     password_ok = verify_key(payload.password, password_hash)
@@ -42,8 +42,10 @@ async def login(payload: AdminLoginRequest, response: Response, db: AsyncSession
     # correct credentials needed, since check() above counts every attempt
     # including successful ones. check() still runs first (unconditionally,
     # before any DB/argon2 work), so a flood of attempts is still rejected
-    # cheaply regardless of outcome.
-    login_rate_limiter.release(payload.email)
+    # cheaply regardless of outcome. Releasing by this request's own token
+    # (not just "the most recent hit") matters because the `await` above can
+    # let another request for the same e-mail record its own hit in between.
+    login_rate_limiter.release(payload.email, rate_limit_token)
 
     token = generate_session_token()
     expires_at = datetime.now(timezone.utc) + SESSION_TTL

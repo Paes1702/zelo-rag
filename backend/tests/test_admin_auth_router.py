@@ -132,6 +132,29 @@ async def test_repeated_successful_logins_do_not_exhaust_the_rate_limit(client, 
         client.cookies.clear()
 
 
+async def test_a_successful_login_does_not_release_a_concurrent_requests_hit(client, db_session):
+    """Regression test: release() used to undo "whichever hit is most recent"
+    for the key, which is wrong under concurrency — check() and release() in
+    login() are separated by an `await` (the DB lookup), so another request
+    for the same e-mail can record its own hit in that gap. A naive release()
+    would then forgive that other request's hit instead of this login's own.
+    Simulates the interleaving directly on the shared limiter, since real
+    concurrency isn't reliably reproducible in a single test."""
+    await create_logged_in_tenant(client, db_session, email="dono@acme.com", password="senha1234")
+    client.cookies.clear()
+
+    concurrent_token = login_rate_limiter.check("dono@acme.com")
+
+    successful = await client.post(
+        "/admin/login", json={"email": "dono@acme.com", "password": "senha1234"}
+    )
+    assert successful.status_code == 200
+    client.cookies.clear()
+
+    remaining_tokens = [token for token, _ in login_rate_limiter._hits["dono@acme.com"]]
+    assert remaining_tokens == [concurrent_token]
+
+
 async def test_failed_logins_still_exhaust_the_rate_limit_even_after_a_success(client, db_session):
     """Failed attempts must still count, even interleaved with a successful
     one — the fix must not accidentally exempt the key entirely."""

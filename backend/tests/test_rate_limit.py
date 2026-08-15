@@ -83,30 +83,39 @@ def test_no_empty_entry_is_left_behind_for_a_key():
     assert all(hits for hits in limiter._hits.values())
 
 
-def test_release_undoes_the_most_recent_hit():
+def test_release_undoes_the_hit_identified_by_its_token():
     limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
 
     limiter.check("pub_a")
     limiter.check("pub_a")
-    limiter.check("pub_a")
+    third_token = limiter.check("pub_a")
     with pytest.raises(HTTPException):
         limiter.check("pub_a")
 
-    limiter.release("pub_a")
+    limiter.release("pub_a", third_token)
     limiter.check("pub_a")  # budget freed up by the release
 
 
 def test_release_on_an_unknown_key_is_a_no_op():
     limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
-    limiter.release("never-checked")  # must not raise
+    limiter.release("never-checked", 0)  # must not raise
 
 
-def test_repeated_releases_do_not_go_negative():
+def test_release_with_an_unknown_token_is_a_no_op():
     limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
 
     limiter.check("pub_a")
-    limiter.release("pub_a")
-    limiter.release("pub_a")  # nothing left to release; must not raise or corrupt state
+    limiter.release("pub_a", 999999)  # not a token this key ever got — must not raise or drop the real hit
+
+    assert limiter.tracked_keys == 1
+
+
+def test_repeated_releases_of_the_same_token_do_not_go_negative():
+    limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
+
+    token = limiter.check("pub_a")
+    limiter.release("pub_a", token)
+    limiter.release("pub_a", token)  # already released; must not raise or corrupt state
 
     for _ in range(3):
         limiter.check("pub_a")
@@ -117,10 +126,35 @@ def test_repeated_releases_do_not_go_negative():
 def test_release_cleans_up_the_dict_entry_when_no_hits_remain():
     limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
 
-    limiter.check("pub_a")
-    limiter.release("pub_a")
+    token = limiter.check("pub_a")
+    limiter.release("pub_a", token)
 
     assert limiter.tracked_keys == 0
+
+
+def test_release_removes_the_specific_hit_not_just_the_last_one():
+    """Regression test for a race in the fix that first added release():
+
+    it used to pop() the list's last element unconditionally, which is wrong
+    under concurrency — check() and release() are separated by an `await` in
+    real callers (e.g. the login endpoint does a DB lookup in between), so
+    another request to the same key can record its own hit in the gap. A
+    blind pop() would then release a stranger's hit instead of the caller's
+    own. release() must undo the exact hit identified by the token check()
+    returned, regardless of what else has been recorded since.
+    """
+    limiter = InMemoryRateLimiter(max_requests=5, window_seconds=60)
+
+    first_token = limiter.check("dono@acme.com")
+    # Simulates a concurrent request racing in during the gap between this
+    # caller's check() and release() (e.g. another login attempt for the
+    # same e-mail, while this one is still awaiting its DB lookup).
+    other_token = limiter.check("dono@acme.com")
+
+    limiter.release("dono@acme.com", first_token)
+
+    remaining_tokens = [token for token, _ in limiter._hits["dono@acme.com"]]
+    assert remaining_tokens == [other_token]
 
 
 def test_login_rate_limiter_is_stricter_than_the_default_api_limiter():
