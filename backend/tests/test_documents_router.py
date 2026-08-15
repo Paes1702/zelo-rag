@@ -5,12 +5,13 @@ import pytest
 from fastapi import HTTPException
 from qdrant_client import AsyncQdrantClient
 
-from app.deps import get_ingestion_service
+from app.deps import get_ingestion_service, get_relevance_gate
 from app.main import app
 from app.providers.vectorstore.qdrant_store import QdrantVectorStore
 from app.repositories.document_repo import DocumentRepository
 from app.routers.documents import MAX_UPLOAD_BYTES, _check_upload_size
 from app.services.ingestion_service import EMBEDDING_DIM, IngestionService
+from app.services.relevance_gate import RelevanceGate
 from tests.fixtures import DOCX_CONTENT_TYPE, PDF_CONTENT_TYPE, create_logged_in_tenant, make_docx, make_pdf
 
 
@@ -244,3 +245,48 @@ async def test_documents_are_isolated_per_tenant(client, db_session):
         assert delete_response.status_code == 404
     finally:
         app.dependency_overrides.pop(get_ingestion_service, None)
+
+
+class RejectingLLM:
+    async def stream_chat(self, messages, model, temperature):
+        yield "IRRELEVANTE - receita de bolo não tem nada a ver com Pix."
+
+
+async def test_upload_rejected_when_outside_the_configured_scope(client, db_session):
+    await create_logged_in_tenant(client, db_session)
+    _override_ingestion()
+    await client.patch("/tenants/me", json={"bot_scope": "Suporte sobre Pix"})
+    app.dependency_overrides[get_relevance_gate] = lambda: RelevanceGate(RejectingLLM())
+
+    try:
+        response = await client.post(
+            "/documents",
+            files={"file": ("bolo.txt", io.BytesIO(b"2 xicaras de farinha, 3 ovos..."), "text/plain")},
+        )
+        assert response.status_code == 400, response.text
+        assert "escopo" in response.json()["detail"].lower()
+
+        listed = await client.get("/documents")
+    finally:
+        app.dependency_overrides.pop(get_ingestion_service, None)
+        app.dependency_overrides.pop(get_relevance_gate, None)
+
+    # Rejected before any document row is created.
+    assert listed.json() == []
+
+
+async def test_upload_allowed_when_bot_scope_is_unset(client, db_session):
+    """No relevance filtering when the tenant hasn't configured a scope yet."""
+    await create_logged_in_tenant(client, db_session)
+    _override_ingestion()
+    app.dependency_overrides[get_relevance_gate] = lambda: RelevanceGate(RejectingLLM())
+
+    try:
+        response = await client.post(
+            "/documents",
+            files={"file": ("qualquer.txt", io.BytesIO(b"conteudo qualquer"), "text/plain")},
+        )
+        assert response.status_code == 200, response.text
+    finally:
+        app.dependency_overrides.pop(get_ingestion_service, None)
+        app.dependency_overrides.pop(get_relevance_gate, None)

@@ -73,6 +73,13 @@ def get_ingestion_service(
     return IngestionService(embeddings, vector_store)
 
 
+from app.services.relevance_gate import RelevanceGate
+
+
+def get_relevance_gate(llm=Depends(get_llm_provider)) -> RelevanceGate:
+    return RelevanceGate(llm)
+
+
 from app.services.rag_service import RAGService
 
 

@@ -4,11 +4,13 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
-from app.deps import get_current_tenant_from_session, get_ingestion_service
+from app.deps import get_current_tenant_from_session, get_ingestion_service, get_relevance_gate
 from app.models.document import Document, DocumentStatus
 from app.repositories.document_repo import DocumentRepository
 from app.schemas.document import DocumentResponse, DocumentUploadResponse
+from app.services.extraction import extract_text
 from app.services.ingestion_service import IngestionService
+from app.services.relevance_gate import RelevanceGate
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -28,9 +30,28 @@ async def upload_document(
     tenant=Depends(get_current_tenant_from_session),
     db: AsyncSession = Depends(get_db),
     ingestion: IngestionService = Depends(get_ingestion_service),
+    relevance: RelevanceGate = Depends(get_relevance_gate),
 ):
     content = await file.read()
     _check_upload_size(content)
+    if tenant.bot_scope.strip():
+        # Extraction failures here (corrupt/unsupported file) are swallowed on
+        # purpose: we can't judge relevance without a readable excerpt, so we
+        # fail open and let the ingestion step below raise the real error —
+        # which is already handled and reported as a 400 with the document
+        # marked FAILED, instead of surfacing as an unhandled 500 here before
+        # any document row even exists.
+        try:
+            excerpt_text = extract_text(content, file.content_type or "text/plain")
+        except Exception:
+            excerpt_text = None
+        if excerpt_text is not None and not await relevance.check(
+            tenant.bot_scope, excerpt_text, tenant.llm_model
+        ):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Este documento parece não ter relação com o escopo configurado para o assistente.",
+            )
     repo = DocumentRepository(db)
     document = await repo.create(
         Document(
@@ -99,6 +120,7 @@ async def reindex_document(
     tenant=Depends(get_current_tenant_from_session),
     db: AsyncSession = Depends(get_db),
     ingestion: IngestionService = Depends(get_ingestion_service),
+    relevance: RelevanceGate = Depends(get_relevance_gate),
 ):
     repo = DocumentRepository(db)
     document = await repo.get_by_id(document_id)
@@ -106,6 +128,21 @@ async def reindex_document(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
     content = await file.read()
     _check_upload_size(content)
+    if tenant.bot_scope.strip():
+        # See the matching comment in upload_document: fail open on extraction
+        # errors here and let the ingestion step's own error handling below
+        # report the real problem as a 400 with the document marked FAILED.
+        try:
+            excerpt_text = extract_text(content, document.content_type)
+        except Exception:
+            excerpt_text = None
+        if excerpt_text is not None and not await relevance.check(
+            tenant.bot_scope, excerpt_text, tenant.llm_model
+        ):
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "Este documento parece não ter relação com o escopo configurado para o assistente.",
+            )
     await ingestion.remove_document(tenant.id, document.id)
     try:
         chunks_indexed = await ingestion.ingest_document(
