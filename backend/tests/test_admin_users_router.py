@@ -101,6 +101,65 @@ async def test_reset_a_peer_admins_password(client, db_session):
     assert new_login.status_code == 200
 
 
+async def test_reset_password_invalidates_the_targets_existing_session(client, db_session):
+    """A stolen/leaked session cookie for an admin must stop working the moment
+    their password is reset — otherwise password reset never actually revokes
+    access, defeating the system's only credential-rotation-based
+    incident-response mechanism (there's no email-based reset either)."""
+    await create_logged_in_tenant(client, db_session)
+    created = await client.post("/admin/users", json={"email": "colega@acme.com", "password": "senha-antiga1"})
+    peer_id = created.json()["id"]
+
+    client.cookies.clear()
+    peer_login = await client.post("/admin/login", json={"email": "colega@acme.com", "password": "senha-antiga1"})
+    assert peer_login.status_code == 200
+    peer_token = client.cookies["zelo_session"]
+
+    # Switch back to the tenant owner to perform the reset.
+    client.cookies.clear()
+    await client.post("/admin/login", json={"email": "dono@acme.com", "password": "senha1234"})
+
+    reset_response = await client.post(
+        f"/admin/users/{peer_id}/reset-password", json={"new_password": "senha-nova12"}
+    )
+    assert reset_response.status_code == 200
+
+    # The peer's session cookie, captured before the reset, must no longer authenticate.
+    client.cookies.clear()
+    client.cookies.set("zelo_session", peer_token)
+    response = await client.get("/tenants/me")
+    assert response.status_code == 401
+
+
+async def test_delete_a_peer_admin_who_has_an_active_session(client, db_session):
+    """A departing/compromised admin must actually be removable even though
+    they've logged in before (and therefore have an admin_sessions row) — and
+    removing them must revoke that live session, not just leave it dangling."""
+    await create_logged_in_tenant(client, db_session)
+    created = await client.post("/admin/users", json={"email": "colega@acme.com", "password": "senha5678"})
+    peer_id = created.json()["id"]
+
+    client.cookies.clear()
+    peer_login = await client.post("/admin/login", json={"email": "colega@acme.com", "password": "senha5678"})
+    assert peer_login.status_code == 200
+    peer_token = client.cookies["zelo_session"]
+
+    # Switch back to the tenant owner to perform the deletion.
+    client.cookies.clear()
+    await client.post("/admin/login", json={"email": "dono@acme.com", "password": "senha1234"})
+
+    response = await client.delete(f"/admin/users/{peer_id}")
+    assert response.status_code == 204
+
+    assert [a["email"] for a in (await client.get("/admin/users")).json()] == ["dono@acme.com"]
+
+    # The deleted peer's session cookie must no longer authenticate.
+    client.cookies.clear()
+    client.cookies.set("zelo_session", peer_token)
+    response = await client.get("/tenants/me")
+    assert response.status_code == 401
+
+
 async def test_admin_management_is_isolated_per_tenant(client, db_session):
     """An admin of tenant A must not see, delete, or reset-password on tenant B's admins."""
     await create_logged_in_tenant(client, db_session, name="Acme", email="dono@acme.com")

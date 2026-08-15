@@ -2,7 +2,7 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.db import get_db
+from app.db import enable_sqlite_foreign_keys, get_db
 from app.main import app
 from app.models.base import Base
 from app.rate_limit import login_rate_limiter
@@ -27,6 +27,7 @@ def _reset_login_rate_limiter():
 @pytest.fixture
 async def db_session():
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    enable_sqlite_foreign_keys(engine)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     session_maker = async_sessionmaker(engine, expire_on_commit=False)

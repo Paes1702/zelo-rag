@@ -59,3 +59,19 @@ class AdminSessionRepository:
         if session is not None:
             await self.db.delete(session)
             await self.db.commit()
+
+    async def delete_all_for_admin(self, admin_user_id: uuid.UUID) -> None:
+        """Revoke every session belonging to this admin.
+
+        Used by both the password-reset flow (a leaked session cookie must
+        stop working the moment the password is rotated) and the delete-admin
+        flow (deleting an AdminUser row that still has admin_sessions rows
+        pointing at it would violate the FK on Postgres — and even where it
+        wouldn't, a removed admin's live sessions must not keep working).
+        """
+        result = await self.db.execute(
+            select(AdminSession).where(AdminSession.admin_user_id == admin_user_id)
+        )
+        for session in result.scalars().all():
+            await self.db.delete(session)
+        await self.db.commit()

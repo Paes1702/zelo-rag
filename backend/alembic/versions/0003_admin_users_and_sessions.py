@@ -35,7 +35,7 @@ def upgrade() -> None:
     op.create_table(
         "admin_sessions",
         sa.Column("id", sa.Uuid, primary_key=True),
-        sa.Column("admin_user_id", sa.Uuid, sa.ForeignKey("admin_users.id"), nullable=False),
+        sa.Column("admin_user_id", sa.Uuid, sa.ForeignKey("admin_users.id", ondelete="CASCADE"), nullable=False),
         sa.Column("session_lookup", sa.String, nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),

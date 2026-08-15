@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.deps import get_current_admin_user
 from app.models.admin_user import AdminUser
+from app.repositories.admin_session_repo import AdminSessionRepository
 from app.repositories.admin_user_repo import AdminUserRepository
 from app.schemas.admin import AdminCreateRequest, AdminPasswordResetRequest, AdminUserResponse
 from app.security import hash_key
@@ -54,6 +55,12 @@ async def delete_admin(
     target = await _get_peer_or_404(admin_id, acting_admin, repo)
     if await repo.count_by_tenant(acting_admin.tenant_id) <= 1:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Não é possível remover o último admin da empresa")
+    # Sessions must go first, explicitly: the FK also has ondelete="CASCADE"
+    # now (defense in depth), but that's not something to depend on alone —
+    # this is what actually revokes the removed admin's live sessions at the
+    # moment of deletion, and it's what keeps this working the same way
+    # regardless of database backend or FK configuration.
+    await AdminSessionRepository(db).delete_all_for_admin(target.id)
     await repo.delete(target)
 
 
@@ -67,4 +74,8 @@ async def reset_password(
     repo = AdminUserRepository(db)
     target = await _get_peer_or_404(admin_id, acting_admin, repo)
     updated = await repo.update_password(target, hash_key(payload.new_password))
+    # A password reset must revoke any existing session for that admin —
+    # otherwise a stolen/leaked session cookie keeps working for up to the
+    # remaining sliding TTL, defeating the point of rotating the credential.
+    await AdminSessionRepository(db).delete_all_for_admin(target.id)
     return AdminUserResponse.model_validate(updated)
