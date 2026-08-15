@@ -81,3 +81,10 @@ def test_no_empty_entry_is_left_behind_for_a_key():
     limiter.check("pub_a")
 
     assert all(hits for hits in limiter._hits.values())
+
+
+def test_login_rate_limiter_is_stricter_than_the_default_api_limiter():
+    from app.rate_limit import login_rate_limiter, rate_limiter
+
+    assert login_rate_limiter is not rate_limiter
+    assert login_rate_limiter._max_requests <= 5

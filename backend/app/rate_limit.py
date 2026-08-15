@@ -54,3 +54,8 @@ class InMemoryRateLimiter:
 
 
 rate_limiter = InMemoryRateLimiter(max_requests=60, window_seconds=60)
+
+# Separate instance, keyed by e-mail instead of API key: login attempts need a
+# much stricter threshold than regular API traffic — this is what guards
+# against password brute-forcing.
+login_rate_limiter = InMemoryRateLimiter(max_requests=5, window_seconds=300)

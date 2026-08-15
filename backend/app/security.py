@@ -12,6 +12,15 @@ def generate_api_key(prefix: str) -> str:
     return f"{prefix}_{secrets.token_urlsafe(32)}"
 
 
+def generate_session_token() -> str:
+    """32-byte random session token for the admin session cookie.
+
+    Stored server-side only as its lookup hash (see `lookup_hash`) — the raw
+    value lives only in the client's cookie, never in the database.
+    """
+    return secrets.token_urlsafe(32)
+
+
 def hash_key(raw_key: str) -> str:
     """Slow, salted at-rest hash (argon2). Used when storing a freshly generated key."""
     return _hasher.hash(raw_key)
