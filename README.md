@@ -207,6 +207,27 @@ To run on a machine without a GPU (e.g. for local development), delete that
 fall back to CPU inference — functionally correct, just significantly
 slower for the chat model in particular.
 
+**Real measured numbers**, on an Intel Core i5-11400F @ 2.60GHz (6 cores, no
+GPU access), querying Ollama directly (short, single-turn PT-BR answers,
+`temperature=0.2`):
+
+| Model | Cold start (first request after container start) | Warm (subsequent requests) |
+|---|---|---|
+| `llama3.1:8b` (default) | 60s+ — **exceeded the backend's internal 60s HTTP client timeout** in testing, returning an error to the caller even though Ollama eventually finished generating in the background | ~11s for a ~46-token answer (~4 tokens/sec) |
+| `llama3.2:3b` (light preset) | ~9s | ~5s for a ~40-token answer (~8 tokens/sec) |
+
+The practical takeaway: on CPU-only hardware, `llama3.1:8b`'s cold start is a
+real, reproducible failure mode — the very first message an end-user sends
+after a container restart can come back as an error, not just "slow." Two
+mitigations, either works:
+
+- Prefer the `llama3.2:3b` preset for CPU-only installs (both its cold start
+  and its per-message latency stay comfortably inside the timeout), or
+- If you need `llama3.1:8b` specifically, warm it right after `docker
+  compose up` with one throwaway request directly to Ollama (`curl
+  http://ollama:11434/api/generate -d '{"model":"llama3.1:8b","prompt":"oi"}'`
+  from inside the Docker network) before pointing real users at it.
+
 ## Creating a tenant
 
 There are two ways to create a tenant. There is no tenant-management UI in
