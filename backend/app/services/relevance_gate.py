@@ -15,9 +15,9 @@ class RelevanceGate:
     def __init__(self, llm: LLMProvider):
         self._llm = llm
 
-    async def check(self, bot_scope: str, document_excerpt: str, model: str) -> bool:
+    async def check(self, bot_scope: str, document_excerpt: str, model: str) -> tuple[bool, str]:
         if not bot_scope.strip():
-            return True
+            return True, ""
 
         excerpt = document_excerpt[:EXCERPT_CHARS]
         messages = [
@@ -28,15 +28,25 @@ class RelevanceGate:
             },
         ]
 
-        reply = ""
-        async for delta in self._llm.stream_chat(messages, model, temperature=0.0):
-            reply += delta
+        try:
+            reply = ""
+            async for delta in self._llm.stream_chat(messages, model, temperature=0.0):
+                reply += delta
+        except Exception:
+            # Fail open: if Ollama is down/restarting/times out, the exception
+            # would otherwise propagate as an unhandled 500 out of
+            # upload_document/reindex_document, before any document row even
+            # exists. Same "a false negative (blocking a legitimate upload) is
+            # worse than a false positive" philosophy as the ambiguous-reply
+            # and extraction-error fail-open paths below/in documents.py.
+            return True, ""
 
         normalized = reply.strip().upper()
         if normalized.startswith("IRRELEVANTE"):
-            return False
+            reason = reply.strip()[len("IRRELEVANTE"):].strip(" -:\n")
+            return False, reason or reply.strip()
         # Qualquer resposta que não comece claramente com IRRELEVANTE passa —
         # inclusive RELEVANTE e qualquer formatação inesperada da IA. Um falso
         # negativo (bloquear um documento legítimo) é pior que um falso
         # positivo aqui.
-        return True
+        return True, ""

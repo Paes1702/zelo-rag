@@ -1,6 +1,6 @@
 import uuid
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # Shared bounds, so the config schema and anything else validating tenant
 # settings cannot drift apart.
@@ -22,6 +22,15 @@ class TenantCreateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     admin_email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     admin_password: str = Field(min_length=8, max_length=200)
+
+    @field_validator("admin_email", mode="before")
+    @classmethod
+    def normalize_admin_email(cls, value: object) -> object:
+        # Same rationale as AdminLoginRequest/AdminCreateRequest's
+        # normalize_email: lowercase + strip (before the pattern/length
+        # constraints run) so email case never causes a duplicate-detection
+        # miss or a login mismatch.
+        return value.strip().lower() if isinstance(value, str) else value
 
 
 class TenantCreateResponse(BaseModel):

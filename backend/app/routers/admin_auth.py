@@ -35,6 +35,16 @@ async def login(payload: AdminLoginRequest, response: Response, db: AsyncSession
     if admin_user is None or not password_ok:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou senha inválidos")
 
+    # A successful login must not count against the rate-limit budget: only
+    # failed attempts represent an actual credential guess. Without this, an
+    # attacker who knows an admin's e-mail could lock that admin out of the
+    # panel indefinitely just by sending 5 requests every 5 minutes — no
+    # correct credentials needed, since check() above counts every attempt
+    # including successful ones. check() still runs first (unconditionally,
+    # before any DB/argon2 work), so a flood of attempts is still rejected
+    # cheaply regardless of outcome.
+    login_rate_limiter.release(payload.email)
+
     token = generate_session_token()
     expires_at = datetime.now(timezone.utc) + SESSION_TTL
     await AdminSessionRepository(db).create(admin_user.id, token, expires_at)

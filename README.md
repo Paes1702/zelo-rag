@@ -184,6 +184,32 @@ docker compose exec backend alembic downgrade -1
 The migrations create the four application tables (`tenants`, `documents`,
 `conversations`, `messages`) in Postgres.
 
+> ### ⚠️ Upgrading an existing install past migration `0004`
+>
+> Migration `0004` drops `tenants.admin_key_hash`/`admin_key_lookup` with no
+> backfill — it can't create `admin_users` rows for tenants that were created
+> under the old shared `admin_key` flow, because the platform never stored
+> that key in plaintext to migrate. If you have any tenants created before
+> this app version (including this repo's own demo tenant from
+> `scripts.seed_demo_tenant`, if you'd already run it), running `alembic
+> upgrade head` leaves them with **no way to create an admin account**:
+> `POST /platform/tenants` only creates *new* tenants, `POST /admin/users`
+> requires an existing session, and `alembic downgrade 0004` doesn't help
+> either (the old columns come back, but empty).
+>
+> Run `scripts/create_admin.py` once per pre-existing tenant — before or
+> after applying migration `0004`, either order works — to give it its first
+> admin account:
+>
+> ```bash
+> docker compose exec backend python -m scripts.create_admin \
+>   --tenant <tenant-id-or-name> --email admin@example.com
+> ```
+>
+> Omit `--password` to be prompted interactively (recommended, so it doesn't
+> end up in shell history). New installs with no pre-existing tenants are
+> unaffected and can ignore this.
+
 ### Running on CPU only
 
 By default the `ollama` service in `docker-compose.yml` requests an NVIDIA

@@ -45,13 +45,13 @@ async def upload_document(
             excerpt_text = extract_text(content, file.content_type or "text/plain")
         except Exception:
             excerpt_text = None
-        if excerpt_text is not None and not await relevance.check(
-            tenant.bot_scope, excerpt_text, tenant.llm_model
-        ):
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                "Este documento parece não ter relação com o escopo configurado para o assistente.",
-            )
+        if excerpt_text is not None:
+            allowed, reason = await relevance.check(tenant.bot_scope, excerpt_text, tenant.llm_model)
+            if not allowed:
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    f"Este documento parece não ter relação com o escopo configurado para o assistente: {reason}",
+                )
     repo = DocumentRepository(db)
     document = await repo.create(
         Document(
@@ -136,13 +136,13 @@ async def reindex_document(
             excerpt_text = extract_text(content, document.content_type)
         except Exception:
             excerpt_text = None
-        if excerpt_text is not None and not await relevance.check(
-            tenant.bot_scope, excerpt_text, tenant.llm_model
-        ):
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                "Este documento parece não ter relação com o escopo configurado para o assistente.",
-            )
+        if excerpt_text is not None:
+            allowed, reason = await relevance.check(tenant.bot_scope, excerpt_text, tenant.llm_model)
+            if not allowed:
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    f"Este documento parece não ter relação com o escopo configurado para o assistente: {reason}",
+                )
     await ingestion.remove_document(tenant.id, document.id)
     try:
         chunks_indexed = await ingestion.ingest_document(

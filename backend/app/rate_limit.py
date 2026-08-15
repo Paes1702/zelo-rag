@@ -47,6 +47,24 @@ class InMemoryRateLimiter:
         hits.append(now)
         self._hits[key] = hits
 
+    def release(self, key: str) -> None:
+        """Undo the most recently recorded hit for `key`.
+
+        Used when an attempt turns out not to count against the budget after
+        all — e.g. a *successful* login shouldn't consume the same budget
+        that guards against brute-forcing this admin's password, since only
+        failed attempts represent an actual guess. `check()` must still run
+        up front (before any DB/argon2 work) so a flood of attempts is
+        rejected cheaply either way; this just un-counts the one that turned
+        out to be legitimate.
+        """
+        hits = self._hits.get(key)
+        if not hits:
+            return
+        hits.pop()
+        if not hits:
+            del self._hits[key]
+
     @property
     def tracked_keys(self) -> int:
         """Number of keys currently held in memory (for tests/diagnostics)."""

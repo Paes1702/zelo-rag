@@ -111,3 +111,41 @@ async def test_login_is_rate_limited(client, db_session):
 
     response = await client.post("/admin/login", json={"email": "dono@acme.com", "password": "senha-errada"})
     assert response.status_code == 429
+
+
+async def test_repeated_successful_logins_do_not_exhaust_the_rate_limit(client, db_session):
+    """A successful login must not count against the same budget that guards
+    against brute-forcing an admin's password — otherwise anyone who knows an
+    admin's e-mail could lock that admin out indefinitely without ever
+    guessing the password, just by sending 5 requests every 5 minutes with
+    any password. `login_rate_limiter` allows only 5 attempts/5 minutes, so 6
+    consecutive *successful* logins would trip a limiter that (incorrectly)
+    counted them."""
+    await create_logged_in_tenant(client, db_session, email="dono@acme.com", password="senha1234")
+    client.cookies.clear()
+
+    for _ in range(6):
+        response = await client.post(
+            "/admin/login", json={"email": "dono@acme.com", "password": "senha1234"}
+        )
+        assert response.status_code == 200, response.text
+        client.cookies.clear()
+
+
+async def test_failed_logins_still_exhaust_the_rate_limit_even_after_a_success(client, db_session):
+    """Failed attempts must still count, even interleaved with a successful
+    one — the fix must not accidentally exempt the key entirely."""
+    await create_logged_in_tenant(client, db_session, email="dono@acme.com", password="senha1234")
+    client.cookies.clear()
+
+    successful = await client.post(
+        "/admin/login", json={"email": "dono@acme.com", "password": "senha1234"}
+    )
+    assert successful.status_code == 200
+    client.cookies.clear()
+
+    for _ in range(5):
+        await client.post("/admin/login", json={"email": "dono@acme.com", "password": "senha-errada"})
+
+    response = await client.post("/admin/login", json={"email": "dono@acme.com", "password": "senha-errada"})
+    assert response.status_code == 429

@@ -29,6 +29,17 @@ class RAGService:
             "Se a resposta não estiver no contexto, diga que não sabe.\n\n"
             f"CONTEXTO:\n{context}"
         )
+        if (tenant.bot_scope or "").strip():
+            # Empty bot_scope (the default) means no relevance filter *and* no
+            # extra scope instruction in the prompt — see the design spec and
+            # the matching comment on Tenant.bot_scope. A non-empty scope was
+            # already wired into the upload-time relevance gate but never into
+            # the chat prompt itself; this closes that gap without touching
+            # behavior for the common empty-scope case.
+            system += (
+                f"\n\nEscopo do assistente: {tenant.bot_scope}. "
+                "Mantenha suas respostas dentro desse escopo."
+            )
         return [{"role": "system", "content": system}, *history, {"role": "user", "content": question}]
 
     async def answer_stream(

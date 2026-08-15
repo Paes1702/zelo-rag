@@ -264,7 +264,9 @@ async def test_upload_rejected_when_outside_the_configured_scope(client, db_sess
             files={"file": ("bolo.txt", io.BytesIO(b"2 xicaras de farinha, 3 ovos..."), "text/plain")},
         )
         assert response.status_code == 400, response.text
-        assert "escopo" in response.json()["detail"].lower()
+        detail = response.json()["detail"]
+        assert "escopo" in detail.lower()
+        assert "receita de bolo não tem nada a ver com Pix" in detail
 
         listed = await client.get("/documents")
     finally:
@@ -332,6 +334,36 @@ async def test_upload_with_scope_configured_and_corrupt_file_fails_open_on_relev
     # normal extraction-error path, not the relevance-gate's own 400 (which
     # never creates a row).
     assert [d["status"] for d in listed.json()] == ["failed"]
+
+
+class UnreachableLLM:
+    """Simulates Ollama being down/restarting/timing out during the relevance
+    check itself (as opposed to an excerpt-extraction failure)."""
+
+    async def stream_chat(self, messages, model, temperature):
+        raise ConnectionError("Ollama is unreachable")
+        yield  # pragma: no cover
+
+
+async def test_upload_with_scope_configured_fails_open_when_the_llm_errors(client, db_session):
+    """The relevance gate's own stated design is fail-open: a false negative
+    (blocking a legitimate upload) is worse than a false positive. If Ollama
+    itself errors out mid-check, the upload must still succeed (200), not
+    surface as an unhandled 500."""
+    await create_logged_in_tenant(client, db_session)
+    _override_ingestion()
+    await client.patch("/tenants/me", json={"bot_scope": "Suporte sobre Pix"})
+    app.dependency_overrides[get_relevance_gate] = lambda: RelevanceGate(UnreachableLLM())
+
+    try:
+        response = await client.post(
+            "/documents",
+            files={"file": ("manual.txt", io.BytesIO(b"Conteudo valido sobre Pix."), "text/plain")},
+        )
+        assert response.status_code == 200, response.text
+    finally:
+        app.dependency_overrides.pop(get_ingestion_service, None)
+        app.dependency_overrides.pop(get_relevance_gate, None)
 
 
 async def test_reindex_with_scope_configured_and_unsupported_content_type_fails_open_on_relevance_check(

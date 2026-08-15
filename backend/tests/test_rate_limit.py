@@ -83,6 +83,46 @@ def test_no_empty_entry_is_left_behind_for_a_key():
     assert all(hits for hits in limiter._hits.values())
 
 
+def test_release_undoes_the_most_recent_hit():
+    limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
+
+    limiter.check("pub_a")
+    limiter.check("pub_a")
+    limiter.check("pub_a")
+    with pytest.raises(HTTPException):
+        limiter.check("pub_a")
+
+    limiter.release("pub_a")
+    limiter.check("pub_a")  # budget freed up by the release
+
+
+def test_release_on_an_unknown_key_is_a_no_op():
+    limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
+    limiter.release("never-checked")  # must not raise
+
+
+def test_repeated_releases_do_not_go_negative():
+    limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
+
+    limiter.check("pub_a")
+    limiter.release("pub_a")
+    limiter.release("pub_a")  # nothing left to release; must not raise or corrupt state
+
+    for _ in range(3):
+        limiter.check("pub_a")
+    with pytest.raises(HTTPException):
+        limiter.check("pub_a")
+
+
+def test_release_cleans_up_the_dict_entry_when_no_hits_remain():
+    limiter = InMemoryRateLimiter(max_requests=3, window_seconds=60)
+
+    limiter.check("pub_a")
+    limiter.release("pub_a")
+
+    assert limiter.tracked_keys == 0
+
+
 def test_login_rate_limiter_is_stricter_than_the_default_api_limiter():
     from app.rate_limit import login_rate_limiter, rate_limiter
 

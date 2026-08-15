@@ -29,6 +29,19 @@ class FakeLLM:
             yield token
 
 
+class CapturingLLM:
+    """Spy LLM that records the `messages` it was called with, so tests can
+    assert on the assembled system prompt without caring about the streamed
+    reply content."""
+
+    def __init__(self):
+        self.captured_messages: list[dict[str, str]] | None = None
+
+    async def stream_chat(self, messages, model, temperature):
+        self.captured_messages = messages
+        yield "ok"
+
+
 def _tenant() -> Tenant:
     return Tenant(
         name="Acme",
@@ -52,6 +65,40 @@ async def test_answer_stream_streams_deltas_then_sources():
     assert events[1] == {"type": "delta", "text": "icie o roteador."}
     assert events[2]["type"] == "sources"
     assert events[2]["sources"][0]["document_id"] == "d1"
+
+
+async def test_bot_scope_is_reflected_in_the_system_prompt_sent_to_the_llm():
+    """A non-empty tenant.bot_scope must add scope guidance to the system
+    prompt used for actual chat answers, not just gate document uploads at
+    upload time (the design spec: empty bot_scope means no relevance filter
+    *and* no extra scope instruction in the prompt — implying a non-empty
+    scope should add one)."""
+    llm = CapturingLLM()
+    service = RAGService(llm, FakeEmbeddings(), FakeVectorStoreHit())
+    tenant = _tenant()
+    tenant.bot_scope = "Suporte sobre Pix"
+
+    events = [e async for e in service.answer_stream(tenant, "como reiniciar?", [])]
+    assert any(e["type"] == "delta" for e in events)
+
+    assert llm.captured_messages is not None
+    system_message = llm.captured_messages[0]["content"]
+    assert "Suporte sobre Pix" in system_message
+
+
+async def test_empty_bot_scope_adds_no_scope_instruction_to_the_system_prompt():
+    """The common case (bot_scope left at its default "") must not change the
+    system prompt at all — no stray 'Escopo do assistente:' text."""
+    llm = CapturingLLM()
+    service = RAGService(llm, FakeEmbeddings(), FakeVectorStoreHit())
+    tenant = _tenant()
+    tenant.bot_scope = ""
+
+    await service.answer_stream(tenant, "como reiniciar?", []).__anext__()
+
+    assert llm.captured_messages is not None
+    system_message = llm.captured_messages[0]["content"]
+    assert "Escopo do assistente" not in system_message
 
 
 async def test_answer_stream_falls_back_for_tenant_with_no_documents():
