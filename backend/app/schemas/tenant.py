@@ -20,12 +20,14 @@ TEMPERATURE_BOUNDS = {"ge": 0.0, "le": 2.0}
 
 class TenantCreateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=200)
+    admin_email: str = Field(min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    admin_password: str = Field(min_length=8, max_length=200)
 
 
 class TenantCreateResponse(BaseModel):
     tenant_id: uuid.UUID
     public_key: str
-    admin_key: str
+    admin_email: str
 
 
 class TenantConfigResponse(BaseModel):
@@ -40,6 +42,7 @@ class TenantConfigResponse(BaseModel):
     chunk_overlap: int
     min_score: float
     fallback_message: str
+    bot_scope: str
 
     model_config = {"from_attributes": True}
 
@@ -54,3 +57,4 @@ class TenantConfigUpdate(BaseModel):
     chunk_overlap: int | None = Field(default=None, **CHUNK_OVERLAP_BOUNDS)
     min_score: float | None = Field(default=None, **MIN_SCORE_BOUNDS)
     fallback_message: str | None = Field(default=None, min_length=1, max_length=2000)
+    bot_scope: str | None = Field(default=None, max_length=4000)

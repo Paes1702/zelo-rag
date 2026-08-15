@@ -101,6 +101,17 @@ async def test_update_rejects_overlap_not_smaller_than_chunk_size(client, db_ses
     assert current.json()["chunk_size"] == 800
 
 
+async def test_bot_scope_defaults_to_empty_and_is_configurable(client, db_session):
+    await create_logged_in_tenant(client, db_session)
+
+    default = await client.get("/tenants/me")
+    assert default.json()["bot_scope"] == ""
+
+    updated = await client.patch("/tenants/me", json={"bot_scope": "Suporte sobre Pix: como funciona, limites, golpes."})
+    assert updated.status_code == 200
+    assert updated.json()["bot_scope"] == "Suporte sobre Pix: como funciona, limites, golpes."
+
+
 async def test_update_rejects_overlap_more_than_half_chunk_size(client, db_session):
     await create_logged_in_tenant(client, db_session)
 
