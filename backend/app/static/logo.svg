@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="zeloGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#5a3cdc"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#zeloGrad)"/>
+  <circle cx="26" cy="30" r="14" fill="#ffffff" fill-opacity="0.55"/>
+  <circle cx="38" cy="36" r="14" fill="#ffffff"/>
+</svg>
