@@ -75,43 +75,47 @@
       input.value = "";
       appendLine("Você: " + message);
 
-      const response = await fetch(apiBaseUrl + "/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-api-key": publicKey },
-        body: JSON.stringify({ message, conversation_id: conversationId }),
-      });
+      try {
+        const response = await fetch(apiBaseUrl + "/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-api-key": publicKey },
+          body: JSON.stringify({ message, conversation_id: conversationId }),
+        });
 
-      if (!response.ok) {
-        let detail = null;
-        try {
-          const body = await response.json();
-          detail = body && body.detail;
-        } catch (err) {
-          detail = null;
+        if (!response.ok) {
+          let detail = null;
+          try {
+            const body = await response.json();
+            detail = body && body.detail;
+          } catch (err) {
+            detail = null;
+          }
+          appendLine("Assistente: " + (typeof detail === "string" ? detail : "Ocorreu um erro ao processar sua mensagem."));
+          return;
         }
-        appendLine("Assistente: " + (typeof detail === "string" ? detail : "Ocorreu um erro ao processar sua mensagem."));
-        return;
-      }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let answer = "";
-      let buffer = "";
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let answer = "";
+        let buffer = "";
 
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const { blocks, rest } = splitSseBuffer(buffer);
-        buffer = rest;
-        for (const block of blocks) {
-          const parsed = parseSseEvent(block);
-          if (parsed === null) continue;
-          if (parsed.event === "message") answer += parsed.data;
-          if (parsed.event === "done") conversationId = parsed.data;
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const { blocks, rest } = splitSseBuffer(buffer);
+          buffer = rest;
+          for (const block of blocks) {
+            const parsed = parseSseEvent(block);
+            if (parsed === null) continue;
+            if (parsed.event === "message") answer += parsed.data;
+            if (parsed.event === "done") conversationId = parsed.data;
+          }
         }
+        appendLine("Assistente: " + answer);
+      } catch (err) {
+        appendLine("Assistente: Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.");
       }
-      appendLine("Assistente: " + answer);
     });
   }
 
