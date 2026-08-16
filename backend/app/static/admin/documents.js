@@ -79,6 +79,7 @@ window.ZeloSections.documents = function (container) {
         if (!reindexInput.files[0]) return;
         const formData = new FormData();
         formData.append("file", reindexInput.files[0]);
+        window.ZeloApp.clearBanner(container);
         try {
           await window.ZeloApi.upload(`/documents/${doc.id}/reindex`, formData);
           await refresh();
@@ -93,6 +94,7 @@ window.ZeloSections.documents = function (container) {
       deleteButton.className = "zbtn zbtn-danger";
       deleteButton.textContent = "Remover";
       deleteButton.addEventListener("click", async () => {
+        window.ZeloApp.clearBanner(container);
         try {
           await window.ZeloApi.del(`/documents/${doc.id}`);
           await refresh();
@@ -110,6 +112,7 @@ window.ZeloSections.documents = function (container) {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    window.ZeloApp.clearBanner(container);
     const file = fileInput.files[0];
     if (!file) {
       window.ZeloApp.showBanner(container, "Escolha um arquivo antes de enviar.");

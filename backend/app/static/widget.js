@@ -81,6 +81,18 @@
         body: JSON.stringify({ message, conversation_id: conversationId }),
       });
 
+      if (!response.ok) {
+        let detail = null;
+        try {
+          const body = await response.json();
+          detail = body && body.detail;
+        } catch (err) {
+          detail = null;
+        }
+        appendLine("Assistente: " + (typeof detail === "string" ? detail : "Ocorreu um erro ao processar sua mensagem."));
+        return;
+      }
+
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let answer = "";

@@ -120,14 +120,23 @@ returns the tenant's configured `fallback_message` directly, **without
 calling the LLM at all** — avoiding both hallucinated answers and wasted
 inference cost on questions the knowledge base can't answer.
 
-### Widget and admin panel: vanilla JS, served by the backend itself
+### Widget, admin panel and chat page: vanilla JS, served by the backend itself
 
-Both the chat widget (`backend/app/static/widget.js`) and the admin panel
-(`backend/app/static/admin/index.html`) are plain HTML/JS with no build
-step, served as static files directly by FastAPI (`StaticFiles`, mounted at
-`/static`). There's no separate frontend container or nginx — this keeps
-`docker compose up` minimal and keeps the widget genuinely embeddable via a
-single `<script>` tag, which is the primary use case.
+The chat widget (`backend/app/static/widget.js`), the standalone chat page
+(`backend/app/static/chat/`) and the admin panel
+(`backend/app/static/admin/`) are all plain HTML/JS with no build step,
+served as static files directly by FastAPI (`StaticFiles`, mounted at
+`/static`; `/admin` and `/chat` also serve the admin panel and chat page
+respectively at cleaner URLs). There's no separate frontend container or
+nginx — this keeps `docker compose up` minimal and keeps the widget
+genuinely embeddable via a single `<script>` tag, which is the primary use
+case.
+
+The admin panel and chat page share a small design system —
+`backend/app/static/shared.css` (layout, components, CSS custom properties)
+and `backend/app/static/theme.js` (light/dark mode, toggled from the admin
+panel's Configurações do bot section and persisted per browser) — so both
+surfaces look and behave consistently.
 
 ## How to run
 
@@ -277,21 +286,12 @@ x-master-key: <your MASTER_API_KEY>
 ```
 
 The response contains `tenant_id`, `public_key` (`pub_...`, embedded in the
-widget) and `admin_email`. The admin logs in at `/static/admin/index.html`
-with that e-mail and the password given above — there is no separate admin
-key anymore. Once logged in, that admin can create additional admin accounts
-for the same company from the "Administradores" section of the panel; every
-admin of a tenant has the same permissions.
-
-> The bundled admin panel (`backend/app/static/admin/index.html`) hasn't
-> been rebuilt for this login flow yet — it still shows an old "Admin key"
-> field, which no longer does anything now that `admin_key` has been
-> removed. Until it's rebuilt, use the API directly: `POST /admin/login`
-> followed by the session-cookie-based requests in `requests/zelo.http`
-> (peer admin management is `GET`/`POST /admin/users` and `DELETE`/`POST
-> /admin/users/{id}/...`). Any HTTP client that persists cookies across
-> requests — including `.http` REST clients — works the same way a
-> logged-in browser would once the panel catches up.
+widget) and `admin_email`. The admin logs in at `/admin` (also reachable at
+the underlying `/static/admin/index.html` path) with that e-mail and the
+password given above — there is no separate admin key. Once logged in, that
+admin can create additional admin accounts for the same company from the
+"Administradores" section of the panel; every admin of a tenant has the same
+permissions.
 
 **Option B — the seed script**, which creates a demo tenant *and* ingests a
 sample FAQ document in one step, useful for trying out the whole pipeline
@@ -361,12 +361,25 @@ retrieved source chunks alongside the response.
 
 ## Opening the admin panel
 
-`http://localhost:8000/static/admin/index.html` is a minimal,
-pre-existing document-management page and hasn't been rebuilt for the new
-login/session flow yet (see the callout in [Creating a
-tenant](#creating-a-tenant) above) — until it is, manage documents, tenant
-config, and other admins via the API directly, using `POST /admin/login`
-plus the session-cookie-based requests in `requests/zelo.http`.
+`http://localhost:8000/admin` (also reachable at the underlying
+`http://localhost:8000/static/admin/index.html` path) is the admin panel.
+Log in with an admin's e-mail/password (`POST /admin/login` under the hood,
+via an `httpOnly` session cookie that slides on activity — see [Creating a
+tenant](#creating-a-tenant) above), then use the sidebar to manage
+Documentos (upload/reindex/remove), Configurações do bot (identity, model,
+retrieval tuning, light/dark theme), Métricas, and Administradores (add,
+remove, or reset another admin's password). Every admin action is also
+reachable directly via the API — see `requests/zelo.http` for the full set
+of example requests, useful for scripting or debugging.
+
+## Opening the chat page
+
+`http://localhost:8000/chat?key=pub_xxxxx&name=Assistente` (also reachable
+at `http://localhost:8000/static/chat/index.html?key=pub_xxxxx&name=Assistente`)
+is a standalone full-page chat UI for a tenant, useful for testing or for
+linking end-users directly to the assistant without embedding the widget.
+`key` is the tenant's `public_key` (required); `name` sets the assistant's
+display name (optional, defaults to "Assistente").
 
 ## Changing the LLM / embedding model
 
@@ -462,7 +475,10 @@ zelo-rag/
 │   │   ├── providers/               # swappable LLM / embedding / vector store abstractions
 │   │   ├── models/                  # SQLAlchemy models
 │   │   ├── schemas/                 # Pydantic request/response models
-│   │   └── static/                  # widget.js + admin/index.html
+│   │   └── static/                  # widget.js, shared.css, theme.js, logo.svg,
+│   │       ├── admin/                # api.js, app.js, documents.js, config.js,
+│   │       │                        # metrics.js, admins.js, index.html
+│   │       └── chat/                 # index.html, chat.js (standalone chat page)
 │   ├── scripts/
 │   │   └── seed_demo_tenant.py
 │   └── tests/

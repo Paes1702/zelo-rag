@@ -71,45 +71,66 @@
     let answerBubble = null;
     let answerText = "";
 
-    const response = await fetch("/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": publicKey },
-      body: JSON.stringify({ message, conversation_id: conversationId }),
-    });
+    try {
+      const response = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": publicKey },
+        body: JSON.stringify({ message, conversation_id: conversationId }),
+      });
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const { blocks, rest } = splitSseBuffer(buffer);
-      buffer = rest;
-      for (const block of blocks) {
-        const parsed = parseSseEvent(block);
-        if (parsed === null) continue;
-
-        if (parsed.event === "message") {
-          if (!answerBubble) {
-            thinkingBubble.remove();
-            answerBubble = addBubble("bot", "");
-          }
-          answerText += parsed.data;
-          answerBubble.textContent = answerText;
-          body.scrollTop = body.scrollHeight;
-        } else if (parsed.event === "sources" && answerBubble) {
-          const sources = JSON.parse(parsed.data);
-          if (sources.length > 0) {
-            const sourcesLine = document.createElement("div");
-            sourcesLine.className = "zsources";
-            sourcesLine.textContent = "Fontes: " + sources.map((s) => s.title).join(", ");
-            answerBubble.after(sourcesLine);
-          }
-        } else if (parsed.event === "done") {
-          conversationId = parsed.data;
+      if (!response.ok) {
+        let detail = null;
+        try {
+          const body = await response.json();
+          detail = body && body.detail;
+        } catch (err) {
+          detail = null;
         }
+        thinkingBubble.remove();
+        addBubble("bot", typeof detail === "string" ? detail : "Ocorreu um erro ao processar sua mensagem. Tente novamente.");
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const { blocks, rest } = splitSseBuffer(buffer);
+        buffer = rest;
+        for (const block of blocks) {
+          const parsed = parseSseEvent(block);
+          if (parsed === null) continue;
+
+          if (parsed.event === "message") {
+            if (!answerBubble) {
+              thinkingBubble.remove();
+              answerBubble = addBubble("bot", "");
+            }
+            answerText += parsed.data;
+            answerBubble.textContent = answerText;
+            body.scrollTop = body.scrollHeight;
+          } else if (parsed.event === "sources" && answerBubble) {
+            const sources = JSON.parse(parsed.data);
+            if (sources.length > 0) {
+              const sourcesLine = document.createElement("div");
+              sourcesLine.className = "zsources";
+              sourcesLine.textContent = "Fontes: " + sources.map((s) => s.title).join(", ");
+              answerBubble.after(sourcesLine);
+            }
+          } else if (parsed.event === "done") {
+            conversationId = parsed.data;
+          }
+        }
+      }
+    } catch (err) {
+      addBubble("bot", "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.");
+    } finally {
+      if (!answerBubble && thinkingBubble.isConnected) {
+        thinkingBubble.remove();
       }
     }
   });

@@ -13,6 +13,7 @@ window.ZeloApi = (function () {
       body = null;
     }
     if (!response.ok) {
+      if (response.status === 401) window.ZeloApp.showLogin();
       const message = (body && body.detail) || `Erro ${response.status}`;
       throw new Error(typeof message === "string" ? message : JSON.stringify(message));
     }
@@ -40,6 +41,7 @@ window.ZeloApi = (function () {
       body = null;
     }
     if (!response.ok) {
+      if (response.status === 401) window.ZeloApp.showLogin();
       const message = (body && body.detail) || `Erro ${response.status}`;
       throw new Error(typeof message === "string" ? message : JSON.stringify(message));
     }

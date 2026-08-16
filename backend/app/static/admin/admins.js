@@ -87,6 +87,7 @@ window.ZeloSections.admins = function (container) {
       deleteButton.className = "zbtn zbtn-danger";
       deleteButton.textContent = "Remover";
       deleteButton.addEventListener("click", async () => {
+        window.ZeloApp.clearBanner(container);
         try {
           await window.ZeloApi.del(`/admin/users/${admin.id}`);
           await refresh();
@@ -103,6 +104,7 @@ window.ZeloSections.admins = function (container) {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    window.ZeloApp.clearBanner(container);
     try {
       await window.ZeloApi.post("/admin/users", {
         email: emailInput.value,

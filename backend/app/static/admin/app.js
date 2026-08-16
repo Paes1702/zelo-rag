@@ -9,6 +9,11 @@ window.ZeloApp = (function () {
     banner.textContent = message;
   }
 
+  function clearBanner(sectionEl) {
+    const banner = sectionEl.querySelector(":scope > .zbanner-error");
+    if (banner) banner.remove();
+  }
+
   const loginScreen = document.getElementById("login-screen");
   const appScreen = document.getElementById("app-screen");
   const loginForm = document.getElementById("login-form");
@@ -47,6 +52,10 @@ window.ZeloApp = (function () {
   function showLogin() {
     appScreen.hidden = true;
     loginScreen.hidden = false;
+    sectionsRendered = false;
+    for (const section of SECTIONS) {
+      document.getElementById(`section-${section}`).innerHTML = "";
+    }
   }
 
   for (const item of document.querySelectorAll(".zsidebar-item")) {
@@ -89,5 +98,5 @@ window.ZeloApp = (function () {
     }
   })();
 
-  return { showBanner };
+  return { showBanner, clearBanner, showLogin };
 })();
