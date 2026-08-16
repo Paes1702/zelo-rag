@@ -111,7 +111,10 @@ window.ZeloSections.documents = function (container) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const file = fileInput.files[0];
-    if (!file) return;
+    if (!file) {
+      window.ZeloApp.showBanner(container, "Escolha um arquivo antes de enviar.");
+      return;
+    }
     const formData = new FormData();
     formData.append("file", file);
     try {
