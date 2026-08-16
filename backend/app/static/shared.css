@@ -35,6 +35,15 @@
 
 * { box-sizing: border-box; }
 
+/* The `hidden` HTML attribute and a class that sets its own `display`
+   (e.g. `.zapp`/`.zlogin-wrap` below, both `display: flex`) have equal CSS
+   specificity — when both are present on the same element, the author
+   stylesheet's `display` wins over the browser's default `[hidden] {
+   display: none }`, so the element stays visibly rendered even though it's
+   marked hidden. This forces `[hidden]` to always win, which is what
+   app.js's `el.hidden = true/false` toggling actually relies on. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -46,16 +55,64 @@ h1, h2, h3 { margin: 0 0 4px; }
 p { margin: 0 0 12px; color: var(--zelo-text-muted); }
 
 .zbtn {
+  /* Real <button> elements carry native platform chrome (a system button
+     face/border) that some browsers keep painting on top of author CSS
+     unless appearance is explicitly reset — without this, background/
+     border overrides below can silently fail to show, most visibly on
+     .zbtn-ghost since its background is "transparent" (nothing to visually
+     mask a native fill showing through). */
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  border: none;
   border-radius: var(--zelo-radius-md);
   padding: 9px 16px;
+  margin: 0;
   cursor: pointer;
   background: var(--zelo-surface);
   color: var(--zelo-text);
   border: 1px solid var(--zelo-border);
+  box-sizing: border-box;
+  white-space: nowrap;
+  text-decoration: none;
+  /* .zbtn is applied to real <button>s and to <label>s styled to look like
+     one (e.g. the file-picker trigger below). The bare `label` rule further
+     down this file sets display/font-size/color/margin — .zbtn's higher
+     specificity overrides all of those except margin (not declared there
+     until this line), so without this a label-as-button sits ~4px off
+     relative to a real <button> next to it. */
+}
+
+/* Buttons live in this app as both real <button> elements and <label>
+   elements styled to look like one (e.g. a file-picker trigger) — this
+   keeps both kinds the exact same height/alignment side by side. */
+.zrow-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zfile-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--zelo-border);
+  border-radius: var(--zelo-radius-md);
+  /* Theme-agnostic recessed look (a touch darker/lighter than whatever
+     surface it sits on) instead of --zelo-bg, which is darker than
+     --zelo-surface in dark mode — using it here made this box look like a
+     flat black hole inside its card rather than a subtly inset well. */
+  background: rgba(127, 127, 127, 0.08);
+}
+.zfile-picker .zfile-name {
+  font-size: 12px;
+  color: var(--zelo-text-muted);
 }
 
 .zbtn-primary {
@@ -126,7 +183,7 @@ label {
   margin-bottom: 14px;
 }
 
-.zapp { display: flex; min-height: 100vh; }
+.zapp { display: flex; min-height: 100vh; min-height: 100dvh; }
 
 .zsidebar {
   width: 220px;
@@ -163,7 +220,7 @@ label {
   text-align: left;
   width: 100%;
 }
-.zsidebar-item:hover { background: var(--zelo-bg); }
+.zsidebar-item:hover { background: rgba(127, 127, 127, 0.12); }
 .zsidebar-item.active { background: var(--zelo-grad); color: #fff; }
 
 .zmain { flex: 1; padding: 28px 36px; max-width: 900px; }
@@ -220,8 +277,9 @@ details.zadvanced summary { cursor: pointer; font-weight: 600; font-size: 13px; 
 .zmodal { width: 360px; }
 
 .zlogin-wrap {
-  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center;
   background: var(--zelo-grad-bg);
+  padding: 16px;
 }
 .zlogin-card { width: 340px; text-align: center; }
 .zlogin-card img { width: 48px; height: 48px; margin-bottom: 10px; }

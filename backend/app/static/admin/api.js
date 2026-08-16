@@ -1,6 +1,7 @@
 window.ZeloApi = (function () {
   async function request(path, options) {
     const response = await fetch(path, {
+      credentials: "same-origin",
       ...options,
       headers: { "Content-Type": "application/json", ...(options && options.headers) },
     });
@@ -31,7 +32,7 @@ window.ZeloApi = (function () {
     return request(path, { method: "DELETE" });
   }
   async function upload(path, formData) {
-    const response = await fetch(path, { method: "POST", body: formData });
+    const response = await fetch(path, { method: "POST", credentials: "same-origin", body: formData });
     let body = null;
     try {
       body = await response.json();

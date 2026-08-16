@@ -56,6 +56,11 @@ window.ZeloApp = (function () {
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     loginError.textContent = "";
+    loginError.className = "";
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+    const originalLabel = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = "Entrando...";
     const email = document.getElementById("login-email").value;
     const password = document.getElementById("login-password").value;
     try {
@@ -63,6 +68,10 @@ window.ZeloApp = (function () {
       showApp(result.email);
     } catch (err) {
       loginError.textContent = err.message;
+      loginError.className = "zbanner-error";
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalLabel;
     }
   });
 

@@ -7,8 +7,12 @@ window.ZeloSections.documents = function (container) {
     <div class="zcard" style="margin-bottom:18px">
       <form id="doc-upload-form">
         <div class="zfield">
-          <label for="doc-file-input">Novo documento</label>
-          <input class="zinput" id="doc-file-input" type="file" required />
+          <label>Novo documento</label>
+          <div class="zfile-picker">
+            <button type="button" class="zbtn zbtn-primary" id="doc-file-trigger">Escolher arquivo</button>
+            <input id="doc-file-input" type="file" required hidden />
+            <span id="doc-file-name" class="zfile-name">Nenhum arquivo selecionado</span>
+          </div>
         </div>
         <button class="zbtn zbtn-primary" type="submit">Enviar</button>
       </form>
@@ -26,8 +30,16 @@ window.ZeloSections.documents = function (container) {
 
   const form = container.querySelector("#doc-upload-form");
   const fileInput = container.querySelector("#doc-file-input");
+  const fileTrigger = container.querySelector("#doc-file-trigger");
+  const fileNameLabel = container.querySelector("#doc-file-name");
   const listBody = container.querySelector("#doc-list-body");
   const emptyMessage = container.querySelector("#doc-empty");
+
+  const DEFAULT_FILE_LABEL = "Nenhum arquivo selecionado";
+  fileTrigger.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", () => {
+    fileNameLabel.textContent = fileInput.files[0] ? fileInput.files[0].name : DEFAULT_FILE_LABEL;
+  });
 
   const STATUS_BADGE = {
     ready: "zbadge-ok",
@@ -54,9 +66,11 @@ window.ZeloSections.documents = function (container) {
       row.appendChild(statusCell);
 
       const actionsCell = document.createElement("td");
+      const actionsRow = document.createElement("div");
+      actionsRow.className = "zrow-actions";
+
       const reindexLabel = document.createElement("label");
       reindexLabel.className = "zbtn zbtn-ghost";
-      reindexLabel.style.marginRight = "6px";
       reindexLabel.textContent = "Reindexar";
       const reindexInput = document.createElement("input");
       reindexInput.type = "file";
@@ -73,7 +87,7 @@ window.ZeloSections.documents = function (container) {
         }
       });
       reindexLabel.appendChild(reindexInput);
-      actionsCell.appendChild(reindexLabel);
+      actionsRow.appendChild(reindexLabel);
 
       const deleteButton = document.createElement("button");
       deleteButton.className = "zbtn zbtn-danger";
@@ -86,8 +100,9 @@ window.ZeloSections.documents = function (container) {
           window.ZeloApp.showBanner(container, err.message);
         }
       });
-      actionsCell.appendChild(deleteButton);
+      actionsRow.appendChild(deleteButton);
 
+      actionsCell.appendChild(actionsRow);
       row.appendChild(actionsCell);
       listBody.appendChild(row);
     }
@@ -102,6 +117,7 @@ window.ZeloSections.documents = function (container) {
     try {
       await window.ZeloApi.upload("/documents", formData);
       fileInput.value = "";
+      fileNameLabel.textContent = DEFAULT_FILE_LABEL;
       await refresh();
     } catch (err) {
       window.ZeloApp.showBanner(container, err.message);
