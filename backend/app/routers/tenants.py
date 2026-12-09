@@ -4,7 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.deps import get_current_tenant_from_session
 from app.repositories.tenant_repo import TenantRepository
-from app.schemas.tenant import TenantConfigResponse, TenantConfigUpdate
+from app.schemas.tenant import TenantConfigResponse, TenantConfigUpdate, TenantPublicKeyResponse
+from app.security import generate_api_key, hash_key, lookup_hash
 
 router = APIRouter(prefix="/tenants", tags=["tenants"])
 
@@ -12,6 +13,23 @@ router = APIRouter(prefix="/tenants", tags=["tenants"])
 @router.get("/me", response_model=TenantConfigResponse)
 async def get_my_tenant(tenant=Depends(get_current_tenant_from_session)):
     return TenantConfigResponse.model_validate(tenant)
+
+
+@router.post("/me/rotate-public-key", response_model=TenantPublicKeyResponse)
+async def rotate_public_key(
+    tenant=Depends(get_current_tenant_from_session),
+    db: AsyncSession = Depends(get_db),
+):
+    # public_key is only ever stored hashed (mirrors admin passwords), so
+    # there is no "look up the existing key" endpoint to build instead — an
+    # admin who never saved it at tenant-creation time has no way to recover
+    # it. Rotating (old key stops working immediately) is the same tradeoff
+    # every hashed-API-key product makes for a lost/forgotten key.
+    new_key = generate_api_key("pub")
+    tenant.public_key_hash = hash_key(new_key)
+    tenant.public_key_lookup = lookup_hash(new_key)
+    await TenantRepository(db).update(tenant)
+    return TenantPublicKeyResponse(public_key=new_key)
 
 
 @router.patch("/me", response_model=TenantConfigResponse)

@@ -56,6 +56,13 @@ class TenantConfigResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TenantPublicKeyResponse(BaseModel):
+    # Only ever returned from the rotate endpoint, right after generation —
+    # like public_key_hash, the raw key is never persisted or retrievable
+    # again afterwards, so this is the one moment the caller can see/copy it.
+    public_key: str
+
+
 class TenantConfigUpdate(BaseModel):
     system_prompt: str | None = Field(default=None, min_length=1, max_length=8000)
     assistant_name: str | None = Field(default=None, min_length=1, max_length=100)

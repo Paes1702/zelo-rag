@@ -1,5 +1,7 @@
 import pytest
 
+from app.repositories.tenant_repo import TenantRepository
+from app.security import generate_api_key
 from tests.fixtures import create_logged_in_tenant
 
 
@@ -110,6 +112,49 @@ async def test_bot_scope_defaults_to_empty_and_is_configurable(client, db_sessio
     updated = await client.patch("/tenants/me", json={"bot_scope": "Suporte sobre Pix: como funciona, limites, golpes."})
     assert updated.status_code == 200
     assert updated.json()["bot_scope"] == "Suporte sobre Pix: como funciona, limites, golpes."
+
+
+async def test_rotate_public_key_requires_admin_session(client, db_session):
+    await create_logged_in_tenant(client, db_session)
+    client.cookies.clear()
+
+    response = await client.post("/tenants/me/rotate-public-key")
+    assert response.status_code == 401
+
+
+async def test_rotate_public_key_invalidates_old_key_and_activates_new_one(client, db_session):
+    from app.deps import get_rag_service
+    from app.main import app
+
+    class FakeRAGService:
+        async def answer_stream(self, tenant, question, history):
+            yield {"type": "delta", "text": "oi"}
+
+    from app.security import hash_key, lookup_hash
+
+    old_key = generate_api_key("pub")
+    tenant, _ = await create_logged_in_tenant(client, db_session)
+    # create_logged_in_tenant generates its own random key internally, so
+    # overwrite it here (still via the repo, not the API) to a key this test
+    # controls.
+    tenant.public_key_hash = hash_key(old_key)
+    tenant.public_key_lookup = lookup_hash(old_key)
+    await TenantRepository(db_session).update(tenant)
+
+    app.dependency_overrides[get_rag_service] = lambda: FakeRAGService()
+    try:
+        rotate_response = await client.post("/tenants/me/rotate-public-key")
+        assert rotate_response.status_code == 200
+        new_key = rotate_response.json()["public_key"]
+        assert new_key and new_key != old_key
+
+        old_key_response = await client.post("/chat", headers={"x-api-key": old_key}, json={"message": "oi"})
+        assert old_key_response.status_code == 401
+
+        new_key_response = await client.post("/chat", headers={"x-api-key": new_key}, json={"message": "oi"})
+        assert new_key_response.status_code == 200
+    finally:
+        app.dependency_overrides.pop(get_rag_service, None)
 
 
 async def test_update_rejects_overlap_more_than_half_chunk_size(client, db_session):
