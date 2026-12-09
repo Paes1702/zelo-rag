@@ -6,6 +6,7 @@ from app.models.tenant import build_tenant
 from app.repositories.conversation_repo import ConversationRepository
 from app.repositories.tenant_repo import TenantRepository
 from app.security import generate_api_key
+from tests.fixtures import create_logged_in_tenant
 
 
 class FakeRAGService:
@@ -110,3 +111,55 @@ async def test_chat_rejects_oversized_message(client, db_session):
     )
 
     assert response.status_code == 422
+
+
+async def test_admin_chat_streams_response_for_logged_in_admin(client, db_session):
+    await create_logged_in_tenant(client, db_session)
+    app.dependency_overrides[get_rag_service] = lambda: FakeRAGService()
+
+    response = await client.post("/admin/chat", json={"message": "oi"})
+
+    assert response.status_code == 200
+    assert "event: message" in response.text
+    assert "event: done" in response.text
+
+    app.dependency_overrides.pop(get_rag_service, None)
+
+
+async def test_admin_chat_requires_admin_session_not_public_key(client, db_session):
+    public_key = generate_api_key("pub")
+    await TenantRepository(db_session).create(build_tenant("Acme", public_key))
+
+    # The widget-facing credential must not work here -- /admin/chat is
+    # session-only, on purpose (a public_key is exposed to every visitor of
+    # the tenant's website and must never grant admin-surface access).
+    response = await client.post("/admin/chat", headers={"x-api-key": public_key}, json={"message": "oi"})
+    assert response.status_code == 401
+
+    response = await client.post("/admin/chat", json={"message": "oi"})
+    assert response.status_code == 401
+
+
+async def test_admin_chat_is_scoped_to_the_logged_in_admins_own_tenant(client, db_session):
+    await create_logged_in_tenant(client, db_session, name="Acme", email="dono@acme.com")
+    acme = await TenantRepository(db_session).list_all()
+    acme_id = next(t.id for t in acme if t.name == "Acme")
+    client.cookies.clear()
+
+    await create_logged_in_tenant(client, db_session, name="Globex", email="dono@globex.com")
+
+    captured_tenants = []
+
+    class CapturingRAGService:
+        async def answer_stream(self, tenant, question, history):
+            captured_tenants.append(tenant.id)
+            yield {"type": "delta", "text": "oi"}
+
+    app.dependency_overrides[get_rag_service] = lambda: CapturingRAGService()
+
+    response = await client.post("/admin/chat", json={"message": "oi"})
+
+    assert response.status_code == 200
+    assert captured_tenants[0] != acme_id
+
+    app.dependency_overrides.pop(get_rag_service, None)

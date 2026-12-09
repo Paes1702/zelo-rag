@@ -23,9 +23,24 @@
     return { event, data: dataLines.join("\n") };
   }
 
+  // Once a key is opened via ?key=, remember it — so returning to /chat
+  // later (bookmark, browser history) doesn't require pasting it in again.
+  // A ?key= present in the URL always wins and updates what's remembered.
+  const LAST_KEY_STORAGE = "zelo-last-chat-key";
+  const LAST_NAME_STORAGE = "zelo-last-chat-name";
   const params = new URLSearchParams(window.location.search);
-  const publicKey = params.get("key");
-  const assistantName = params.get("name") || "Assistente";
+  let publicKey = params.get("key");
+  let assistantName = params.get("name");
+
+  if (publicKey) {
+    localStorage.setItem(LAST_KEY_STORAGE, publicKey);
+    if (assistantName) localStorage.setItem(LAST_NAME_STORAGE, assistantName);
+    else localStorage.removeItem(LAST_NAME_STORAGE);
+  } else {
+    publicKey = localStorage.getItem(LAST_KEY_STORAGE);
+    assistantName = localStorage.getItem(LAST_NAME_STORAGE);
+  }
+  assistantName = assistantName || "Assistente";
 
   if (!publicKey) {
     document.getElementById("setup-message").hidden = false;

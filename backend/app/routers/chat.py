@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
 from app.db import get_db
-from app.deps import get_rag_service, get_tenant_by_public_key
+from app.deps import get_current_tenant_from_session, get_rag_service, get_tenant_by_public_key
+from app.models.tenant import Tenant
 from app.repositories.conversation_repo import ConversationRepository
 from app.schemas.chat import ChatRequest
 from app.services.rag_service import RAGService
@@ -14,13 +15,9 @@ from app.services.rag_service import RAGService
 router = APIRouter(tags=["chat"])
 
 
-@router.post("/chat")
-async def chat(
-    payload: ChatRequest,
-    tenant=Depends(get_tenant_by_public_key),
-    db: AsyncSession = Depends(get_db),
-    rag_service: RAGService = Depends(get_rag_service),
-):
+async def _stream_chat_response(
+    tenant: Tenant, payload: ChatRequest, db: AsyncSession, rag_service: RAGService
+) -> EventSourceResponse:
     conversation_repo = ConversationRepository(db)
     conversation = await conversation_repo.get_or_create(tenant.id, payload.conversation_id)
     history = await conversation_repo.get_history(conversation.id)
@@ -61,3 +58,28 @@ async def chat(
         yield {"event": "done", "data": str(conversation.id)}
 
     return EventSourceResponse(event_generator())
+
+
+@router.post("/chat")
+async def chat(
+    payload: ChatRequest,
+    tenant=Depends(get_tenant_by_public_key),
+    db: AsyncSession = Depends(get_db),
+    rag_service: RAGService = Depends(get_rag_service),
+):
+    return await _stream_chat_response(tenant, payload, db, rag_service)
+
+
+@router.post("/admin/chat")
+async def admin_chat(
+    payload: ChatRequest,
+    tenant=Depends(get_current_tenant_from_session),
+    db: AsyncSession = Depends(get_db),
+    rag_service: RAGService = Depends(get_rag_service),
+):
+    # Lets a logged-in admin test their own tenant's bot straight from the
+    # dashboard, authenticated the same way as every other admin endpoint
+    # (session cookie) -- unlike /chat, no public_key is needed, since the
+    # admin isn't a website visitor and shouldn't have to handle that
+    # widget-facing credential just to try their own bot.
+    return await _stream_chat_response(tenant, payload, db, rag_service)

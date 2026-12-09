@@ -66,6 +66,25 @@ window.ZeloSections.config = function (container) {
     </details>
 
     <div class="zcard" style="margin-bottom:14px">
+      <h3>Chave pública do widget</h3>
+      <p>Use esta chave para publicar o widget de chat no site da empresa (veja o snippet de instalação). Não é necessária para testar o bot — use a aba Chat para isso. Por segurança, ela só é mostrada uma vez — se for perdida, gere uma nova (a antiga para de funcionar).</p>
+      <div id="cfg-key-empty">
+        <button class="zbtn" id="cfg-key-generate" type="button">Gerar chave pública</button>
+      </div>
+      <div id="cfg-key-reveal" hidden>
+        <div class="zfield">
+          <label>Chave pública (copie agora)</label>
+          <div class="zfile-picker">
+            <input class="zinput" id="cfg-key-value" readonly style="background:transparent;border:none" />
+            <button class="zbtn" id="cfg-key-copy" type="button">Copiar</button>
+          </div>
+        </div>
+        <button class="zbtn zbtn-ghost" id="cfg-key-regenerate" type="button">Gerar outra</button>
+      </div>
+      <span id="cfg-key-msg" style="display:block;margin-top:8px;color:var(--zelo-success);font-size:13px"></span>
+    </div>
+
+    <div class="zcard" style="margin-bottom:14px">
       <h3>Tema</h3>
       <button class="zbtn zbtn-ghost" id="cfg-theme-toggle" type="button"></button>
     </div>
@@ -92,6 +111,14 @@ window.ZeloSections.config = function (container) {
   const themeToggle = container.querySelector("#cfg-theme-toggle");
   const saveButton = container.querySelector("#cfg-save");
   const savedMsg = container.querySelector("#cfg-saved-msg");
+
+  const keyEmpty = container.querySelector("#cfg-key-empty");
+  const keyReveal = container.querySelector("#cfg-key-reveal");
+  const keyGenerateButton = container.querySelector("#cfg-key-generate");
+  const keyRegenerateButton = container.querySelector("#cfg-key-regenerate");
+  const keyValueInput = container.querySelector("#cfg-key-value");
+  const keyCopyButton = container.querySelector("#cfg-key-copy");
+  const keyMsg = container.querySelector("#cfg-key-msg");
 
   const KNOWN_MODELS = new Set(["llama3.1:8b", "llama3.2:3b"]);
 
@@ -123,6 +150,31 @@ window.ZeloSections.config = function (container) {
     updateThemeButtonLabel();
   });
   updateThemeButtonLabel();
+
+  async function generatePublicKey() {
+    keyMsg.textContent = "";
+    window.ZeloApp.clearBanner(container);
+    try {
+      const { public_key } = await window.ZeloApi.post("/tenants/me/rotate-public-key");
+      keyValueInput.value = public_key;
+      keyEmpty.hidden = true;
+      keyReveal.hidden = false;
+      keyMsg.textContent = "Chave gerada — copie agora, ela não será mostrada de novo.";
+    } catch (err) {
+      window.ZeloApp.showBanner(container, err.message);
+    }
+  }
+  keyGenerateButton.addEventListener("click", generatePublicKey);
+  keyRegenerateButton.addEventListener("click", () => {
+    if (confirm("Gerar uma nova chave pública invalida a chave atual imediatamente — qualquer widget já publicado com a chave antiga para de funcionar. Continuar?")) {
+      generatePublicKey();
+    }
+  });
+  keyCopyButton.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(keyValueInput.value);
+    keyMsg.textContent = "Copiado!";
+    setTimeout(() => { keyMsg.textContent = ""; }, 2000);
+  });
 
   async function load() {
     const config = await window.ZeloApi.get("/tenants/me");

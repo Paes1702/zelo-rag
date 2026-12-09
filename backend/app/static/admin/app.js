@@ -21,7 +21,7 @@ window.ZeloApp = (function () {
   const whoamiEmail = document.getElementById("whoami-email");
   const logoutButton = document.getElementById("logout-button");
 
-  const SECTIONS = ["documents", "config", "metrics", "admins"];
+  const SECTIONS = ["documents", "chat", "config", "metrics", "admins"];
   let sectionsRendered = false;
 
   function activateSection(name) {
@@ -37,6 +37,7 @@ window.ZeloApp = (function () {
     if (sectionsRendered) return;
     sectionsRendered = true;
     window.ZeloSections.documents(document.getElementById("section-documents"));
+    window.ZeloSections.chat(document.getElementById("section-chat"));
     window.ZeloSections.config(document.getElementById("section-config"));
     window.ZeloSections.metrics(document.getElementById("section-metrics"));
     window.ZeloSections.admins(document.getElementById("section-admins"));
