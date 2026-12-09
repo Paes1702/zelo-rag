@@ -1,4 +1,12 @@
+import re
+
 from app.providers.llm.base import LLMProvider
+
+# Matches whatever punctuation/whitespace the model tacks on right after the
+# IRRELEVANTE keyword before its actual reason starts -- observed in practice
+# as ",", "-", ".", ":" or combinations thereof, and the set isn't
+# guaranteed closed (this is free-text model output, not a fixed format).
+_LEADING_PUNCTUATION = re.compile(r"^[\s\-:,.–—]+")
 
 # Só o início do documento é enviado ao LLM — suficiente para julgar o
 # assunto geral, e mantém o upload rápido mesmo para documentos grandes.
@@ -43,7 +51,7 @@ class RelevanceGate:
 
         normalized = reply.strip().upper()
         if normalized.startswith("IRRELEVANTE"):
-            reason = reply.strip()[len("IRRELEVANTE"):].strip(" -:\n")
+            reason = _LEADING_PUNCTUATION.sub("", reply.strip()[len("IRRELEVANTE"):]).strip()
             return False, reason or reply.strip()
         # Qualquer resposta que não comece claramente com IRRELEVANTE passa —
         # inclusive RELEVANTE e qualquer formatação inesperada da IA. Um falso

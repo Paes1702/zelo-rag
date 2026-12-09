@@ -23,6 +23,24 @@ async def test_irrelevant_document_is_rejected():
     assert reason == "é uma receita de bolo, sem relação com Pix."
 
 
+async def test_irrelevant_reason_strips_leading_comma():
+    # A real Ollama reply observed in manual testing: "IRRELEVANTE," (comma,
+    # not hyphen, right after the keyword) -- the reason must not retain a
+    # dangling leading comma once IRRELEVANTE is sliced off.
+    gate = RelevanceGate(FakeLLM("IRRELEVANTE, pois é uma receita, sem relação com o escopo."))
+    allowed, reason = await gate.check("Suporte sobre Pix", "2 xicaras de farinha, 3 ovos...", model="llama3.1:8b")
+    assert allowed is False
+    assert reason == "pois é uma receita, sem relação com o escopo."
+
+
+async def test_irrelevant_reason_strips_leading_period():
+    # Also observed live: "IRRELEVANTE." followed by a new sentence.
+    gate = RelevanceGate(FakeLLM("IRRELEVANTE. O documento trata de outro assunto."))
+    allowed, reason = await gate.check("Suporte sobre Pix", "conteudo qualquer", model="llama3.1:8b")
+    assert allowed is False
+    assert reason == "O documento trata de outro assunto."
+
+
 async def test_ambiguous_llm_reply_fails_open():
     """A reply that can't be parsed as yes/no must not block a legitimate upload."""
     gate = RelevanceGate(FakeLLM("Isso depende do contexto, talvez sim, talvez não."))
