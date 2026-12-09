@@ -1,0 +1,24 @@
+Segunda via da carteirinha Vitalis Saúde
+
+A carteirinha do Vitalis Saúde é digital por padrão, disponível no aplicativo, e aceita em toda a rede credenciada — não é necessário carteirinha física para ser atendido.
+
+Como acessar a carteirinha digital:
+1. Abra o aplicativo Vitalis Saúde e faça login com CPF e senha.
+2. Toque em "Minha carteirinha" na tela inicial.
+3. A carteirinha aparece com foto, número de identificação, plano contratado, data de validade e QR code para conferência rápida pelo prestador.
+
+Solicitar carteirinha física:
+Beneficiários que preferirem a versão física podem solicitá-la gratuitamente:
+- Pelo aplicativo, em "Minha carteirinha" > "Solicitar via física".
+- Pela central de atendimento 0800.
+O prazo de entrega é de até 10 dias úteis, via Correios, sem custo, no endereço cadastrado.
+
+Segunda via em caso de perda, roubo ou dano:
+A primeira solicitação de segunda via física no ano é gratuita. A partir da segunda solicitação no mesmo ano, é cobrada uma taxa administrativa de R$ 15,00, debitada na fatura seguinte. A carteirinha digital pode ser reimpressa/reacessada no aplicativo a qualquer momento, sem qualquer custo, em qualquer quantidade.
+
+Atualização de dados na carteirinha:
+Caso mude o plano contratado, a categoria ou dados cadastrais (nome, foto), a carteirinha digital é atualizada automaticamente em até 24 horas. Uma nova carteirinha física, se solicitada, segue as mesmas regras de prazo e taxa acima.
+
+Problemas comuns:
+- "Carteirinha não aparece no aplicativo": verifique se o contrato está ativo (sem pendência financeira) e se o aplicativo está atualizado. Se persistir, contate o suporte.
+- "QR code não é lido pelo prestador": utilize o número de identificação manualmente, disponível logo abaixo do QR code na mesma tela.

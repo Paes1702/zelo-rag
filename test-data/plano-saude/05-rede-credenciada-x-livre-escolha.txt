@@ -1,0 +1,23 @@
+Rede credenciada x livre escolha
+
+O Vitalis Saúde oferece duas formas de utilização, dependendo do tipo de plano contratado.
+
+Rede credenciada:
+É a lista de hospitais, clínicas, laboratórios e profissionais que têm contrato direto com o Vitalis Saúde. Ao usar a rede credenciada, o beneficiário não paga nada além da coparticipação (quando aplicável) — o pagamento ao prestador é feito diretamente pela operadora.
+
+Como consultar a rede credenciada:
+- Aplicativo Vitalis Saúde, aba "Rede credenciada", com busca por especialidade, cidade e proximidade via GPS.
+- Site vitalissaude.com.br/rede, atualizado diariamente.
+- Central telefônica 0800 disponível 24 horas.
+
+Importante: a rede credenciada pode mudar ao longo do tempo. A operadora é obrigada a comunicar o descredenciamento de hospitais com pelo menos 30 dias de antecedência e, em caso de descredenciamento de hospital referenciado no contrato, deve garantir substituto de qualidade equivalente na mesma região.
+
+Livre escolha (reembolso):
+Disponível apenas em planos com essa cláusula contratada (geralmente planos executivos ou empresariais premium). Permite ao beneficiário escolher qualquer médico ou hospital, pagando diretamente e solicitando reembolso depois — veja o documento sobre reembolso para detalhes de prazos e documentos.
+
+Planos sem livre escolha:
+Nesses planos, o atendimento fora da rede credenciada só é coberto (e sem reembolso integral) em casos de:
+- Urgência e emergência comprovada, quando não há prestador credenciado disponível na região dentro de um prazo razoável.
+- Ausência de especialista credenciado na cidade do beneficiário para o procedimento necessário — nesse caso, a operadora deve autorizar o atendimento fora da rede sem custo adicional para o beneficiário (mecanismo de garantia de atendimento).
+
+Dúvidas sobre autorização de procedimentos fora da rede por falta de especialista credenciado devem ser abertas pela central de atendimento antes da realização do procedimento, para evitar cobrança indevida.

@@ -1,0 +1,25 @@
+Como reclamar do plano na ANS
+
+Se o beneficiário tentou resolver um problema diretamente com o Vitalis Saúde (negativa de cobertura, atraso de reembolso, descredenciamento indevido, entre outros) e não obteve solução em prazo razoável, pode registrar reclamação na ANS (Agência Nacional de Saúde Suplementar), o órgão regulador dos planos de saúde no Brasil.
+
+Antes de reclamar na ANS, tente resolver diretamente:
+1. Registre a solicitação pelo aplicativo Vitalis Saúde ou central 0800, anotando o número de protocolo.
+2. Aguarde o prazo de resposta da operadora: até 5 dias úteis para questões administrativas simples, até 21 dias úteis para autorização de procedimentos eletivos, e até 10 dias úteis para autorização de consultas e exames.
+3. Se não houver resposta no prazo, ou a resposta for uma negativa que você considera indevida, você já pode acionar a ANS.
+
+Como registrar reclamação na ANS:
+- Disque ANS: 0800 701 9656 (segunda a sexta, 8h às 20h).
+- Site: gov.br/ans, na seção "Fale Conosco" > "Reclamação".
+- Aplicativo "Central de Relacionamento ANS", disponível para Android e iOS.
+
+O que informar na reclamação:
+- Número da carteirinha do plano Vitalis Saúde.
+- Número de protocolo do atendimento anterior com a operadora.
+- Descrição clara do problema e datas relevantes.
+- Documentos que comprovem a solicitação (prints do aplicativo, e-mails, laudos médicos).
+
+O que acontece depois:
+A ANS notifica o Vitalis Saúde, que tem um prazo (geralmente 5 ou 10 dias úteis, dependendo da NIP — Notificação de Intermediação Preliminar) para resolver o problema ou justificar a negativa dentro dos parâmetros regulatórios. A maioria das reclamações é resolvida nessa fase, sem necessidade de processo administrativo formal.
+
+Casos de urgência:
+Se a negativa de cobertura envolve risco imediato à saúde, a reclamação deve ser feita com urgência pelo Disque ANS, que tem fluxo prioritário para esses casos, podendo inclusive orientar o beneficiário a buscar a Justiça com pedido de liminar, se necessário.

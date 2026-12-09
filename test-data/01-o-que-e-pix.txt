@@ -1,0 +1,44 @@
+Pix: Sistema de Pagamentos Instantâneos Brasileiro
+Fonte: https://sejaefi.com.br/blog/como-funciona-o-pix
+
+## O que é Pix
+
+O Pix é um meio de pagamento instantâneo, criado pelo Banco Central do Brasil, que permite transferências de dinheiro em até 10 segundos, 24 horas por dia, todos os dias do ano, incluindo feriados.
+
+## Histórico
+
+O sistema foi desenvolvido a partir de 2018 e lançado em 2020 pelo Banco Central, surgindo como alternativa mais rápida aos sistemas TED e DOC. Diferentemente destes últimos que funcionam apenas em horários comerciais e cobram taxas, o Pix opera continuamente e é gratuito para pessoas físicas.
+
+## Como Funciona
+
+O funcionamento envolve três elementos principais:
+
+- DICT: Diretório onde as chaves Pix ficam armazenadas, permitindo que instituições financeiras localizem dados da conta
+- PSPs: Provedores de Serviço de Pagamento (como Efí Bank) que disponibilizam o serviço aos usuários
+- SPI: Sistema de Pagamentos Instantâneos do Banco Central que liquida transações em tempo real
+
+O processo elimina intermediários: os PSPs do pagador e recebedor conectam-se diretamente ao Banco Central, que media a transação e liquida em menos de 10 segundos.
+
+## Chaves Pix
+
+Existem quatro tipos de chaves para identificar o destinatário:
+- CPF/CNPJ
+- E-mail
+- Número de telefone
+- Chave aleatória
+
+## Segurança
+
+As transações passam pelos sistemas do Banco Central e do Sistema Financeiro Nacional com criptografia de dados. Adicionalmente, bancos implementam camadas extras como autenticação biométrica ou assinatura eletrônica.
+
+## Como Usar
+
+Para enviar: Acesse o app bancário, selecione Pix, escolha envio, informe a chave ou QR Code do destinatário, digite o valor, confirme os dados e autentique com senha ou biometria.
+
+Para receber: Acesse Pix no app, selecione recebimento, gere QR Code ou compartilhe sua chave Pix com o pagador.
+
+## Benefícios
+
+Para pagadores: rapidez, facilidade de uso, gratuidade, agendamento de pagamentos recorrentes.
+
+Para recebedores: recebimento instantâneo, melhor fluxo de caixa, maior segurança, disponibilidade 24/7.

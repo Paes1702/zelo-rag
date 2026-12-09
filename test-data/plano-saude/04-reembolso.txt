@@ -1,0 +1,30 @@
+Como funciona o reembolso no Vitalis Saúde
+
+O reembolso é o ressarcimento de despesas médicas pagas diretamente pelo beneficiário quando ele opta por atendimento fora da rede credenciada (livre escolha), em planos que possuem essa cobertura contratada.
+
+Quem tem direito:
+Apenas beneficiários com a cláusula de livre escolha ativa no contrato. Planos de rede fechada não têm direito a reembolso, exceto em casos de urgência e emergência sem acesso a prestador credenciado no local, conforme legislação.
+
+Documentos necessários para solicitar reembolso:
+- Nota fiscal ou recibo original, com CPF/CNPJ do prestador, discriminação do procedimento realizado, valor pago e data do atendimento.
+- Relatório médico ou pedido do procedimento, com CID (Classificação Internacional de Doenças) quando aplicável.
+- Comprovante de pagamento (se o recibo não for suficiente para comprovar quitação).
+- Para exames e terapias: pedido médico original com identificação do profissional solicitante (nome e CRM).
+
+Prazo para solicitar:
+O beneficiário tem até 1 ano a partir da data do atendimento para solicitar o reembolso. Após esse prazo, o pedido é automaticamente indeferido.
+
+Prazo de pagamento pela operadora:
+Após a solicitação completa (com todos os documentos), o Vitalis Saúde tem até 30 dias corridos para efetuar o pagamento, conforme normas da ANS. Solicitações incompletas são devolvidas ao beneficiário com a lista de pendências, e o prazo recomeça a contar a partir do reenvio completo.
+
+Como calcular o valor reembolsado:
+O reembolso segue a tabela de referência do plano contratado (Tabela Vitalis de Reembolso), que pode ser inferior ao valor efetivamente pago ao prestador particular. O valor exato de cada procedimento pode ser consultado no aplicativo, em "Meu plano" > "Tabela de reembolso".
+
+Como solicitar:
+1. Acesse o aplicativo Vitalis Saúde ou o site vitalissaude.com.br/reembolso.
+2. Selecione "Nova solicitação de reembolso".
+3. Anexe fotos ou PDFs legíveis dos documentos.
+4. Informe os dados bancários para o depósito.
+5. Acompanhe o status pelo próprio aplicativo, na aba "Reembolsos".
+
+Em caso de recusa do reembolso, o beneficiário pode solicitar reanálise em até 90 dias, anexando documentação complementar.

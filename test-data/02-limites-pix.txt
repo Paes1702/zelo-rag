@@ -1,0 +1,26 @@
+Limite Pix: Regras e Configuração
+Fonte: https://blog.nubank.com.br/limite-pix/
+
+## Sobre os Limites
+
+De acordo com o Banco Central, não há um valor mínimo e nem máximo imposto por transação. As instituições financeiras estabelecem seus próprios limites baseados em políticas internas, períodos e tipos de conta para reduzir riscos de fraude.
+
+## Limites por Horário
+
+O Banco Central determina limites específicos:
+
+- 6h às 20h para pessoas físicas: limite equivalente ao TED diário
+- 20h às 6h para pessoas físicas: R$ 1 mil (ajustável para começar às 22h)
+- Pessoas jurídicas: igual ao limite TED diário
+- Pix Saque/Troco diurno: R$ 1 mil a R$ 3 mil
+- Pix Saque/Troco noturno: R$ 1 mil
+- Pix Agendado: limite TED máximo diário
+- Agendamento das 20h às 24h: R$ 1 mil
+
+## Personalização de Limites
+
+Muitas instituições, como o Nubank, permitem ajustes personalizados através do aplicativo. Aumentos levam entre 24 a 48 horas (por segurança), enquanto reduções são imediatas.
+
+## Lista de Confiança
+
+Esta funcionalidade permite transações acima dos limites padrão para contatos pré-cadastrados, oferecendo maior flexibilidade nas operações.

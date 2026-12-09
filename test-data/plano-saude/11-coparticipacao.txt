@@ -1,0 +1,23 @@
+Coparticipação no Vitalis Saúde
+
+Coparticipação é o valor que o beneficiário paga diretamente, além da mensalidade, sempre que utiliza determinados serviços do plano. Nem todo plano Vitalis Saúde tem coparticipação — isso depende do produto contratado (planos "Essencial" têm coparticipação; planos "Prime" e "Executivo" não têm).
+
+Como funciona no plano Essencial:
+- Consultas: coparticipação fixa de R$ 30,00 por consulta realizada, cobrada na fatura do mês seguinte.
+- Exames simples (laboratoriais, raio-x): 20% do valor de tabela do procedimento, com teto de R$ 50,00 por exame.
+- Exames de alta complexidade (tomografia, ressonância): 20% do valor de tabela, com teto de R$ 200,00 por exame.
+- Terapias (fisioterapia, psicoterapia, fonoaudiologia): coparticipação de R$ 25,00 por sessão, limitada às primeiras 12 sessões do ano; sessões adicionais não têm coparticipação.
+- Internações eletivas: coparticipação de 10% do valor da diária, limitada a R$ 150,00 por dia e a um teto total de R$ 3.000,00 por internação.
+
+O que nunca tem coparticipação, mesmo em planos com essa modalidade:
+- Atendimentos de urgência e emergência.
+- Internações em UTI decorrentes de emergência.
+- Parto e acompanhamento pré-natal (a partir da 20ª semana de gestação).
+- Consultas e procedimentos de puericultura para crianças até 1 ano.
+- Teleconsulta.
+
+Teto mensal de coparticipação:
+Para evitar surpresas, o Vitalis Saúde limita a coparticipação total a, no máximo, o valor de uma mensalidade do plano por mês. Caso o somatório de coparticipações do mês ultrapasse esse teto, o excedente é automaticamente estornado na fatura seguinte.
+
+Onde consultar:
+O extrato detalhado de coparticipação de cada mês fica disponível no aplicativo, em "Financeiro" > "Coparticipação", com o detalhamento por procedimento e data de utilização.

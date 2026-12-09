@@ -1,0 +1,20 @@
+Carências do plano Vitalis Saúde
+
+Carência é o período, contado a partir do início da vigência do contrato, durante o qual o beneficiário ainda não tem direito a determinadas coberturas. Os prazos máximos são definidos pela ANS e o plano Vitalis Saúde aplica exatamente os limites regulatórios, nunca prazos maiores.
+
+Prazos de carência aplicados:
+
+- Urgência e emergência: 24 horas. Após um dia de contrato, você já tem direito a atendimento de urgência e emergência, incluindo pronto-socorro.
+- Consultas, exames simples e procedimentos ambulatoriais básicos: 30 dias.
+- Internações e cirurgias em geral: 180 dias.
+- Partos a termo (exceto os decorrentes de complicações no processo gestacional): 300 dias.
+- Doenças e lesões preexistentes (DLP): até 24 meses de Cobertura Parcial Temporária (CPT) — veja o documento específico sobre doenças preexistentes para entender como isso funciona.
+
+Importante: em casos de urgência e emergência durante o período de carência de 180 dias, a operadora é obrigada a garantir atendimento, mas pode limitar a cobertura às primeiras 12 horas ou até a necessidade de internação, dependendo da gravidade — depois disso, se o quadro exigir internação e a carência de 180 dias ainda não tiver sido cumprida, pode haver cobrança pelos dias adicionais, salvo em caso de risco de vida imediato.
+
+Redução ou isenção de carência:
+- Beneficiários que ingressam no plano em até 30 dias da contratação empresarial (planos coletivos) costumam ter isenção de carência, conforme regras do contrato.
+- Portabilidade de carências: se você já tinha um plano de saúde anterior e cumpriu os prazos lá, pode não precisar cumprir novamente ao migrar para o Vitalis Saúde. Veja o documento sobre cancelamento e portabilidade.
+- Recém-nascidos, filhos naturais ou adotivos do titular, inscritos em até 30 dias do nascimento ou adoção, têm isenção de carência, desde que o titular já tenha cumprido a carência de 300 dias para parto.
+
+O beneficiário pode consultar o status das suas carências a qualquer momento pelo aplicativo Vitalis Saúde, na aba "Meu plano" > "Carências".

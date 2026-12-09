@@ -1,0 +1,27 @@
+Telemedicina no Vitalis Saúde
+
+A teleconsulta é uma forma de atendimento médico à distância, por vídeo, disponível a todos os beneficiários do Vitalis Saúde sem custo adicional, regulamentada pela Resolução CFM nº 2.314/2022.
+
+Como funciona:
+1. Acesse o aplicativo Vitalis Saúde e toque em "Teleconsulta".
+2. Escolha entre atendimento imediato (fila de espera com clínico geral, disponível 24h) ou agendamento com especialista (sujeito à disponibilidade de agenda).
+3. A consulta é realizada por vídeo, dentro do próprio aplicativo, com médico habilitado e registrado no CRM.
+4. Prescrições e atestados são gerados digitalmente com assinatura eletrônica válida, e ficam disponíveis na aba "Meus documentos".
+
+O que pode ser resolvido por teleconsulta:
+- Consultas de rotina e acompanhamento de condições crônicas já diagnosticadas.
+- Orientação sobre sintomas leves a moderados (não substitui emergência).
+- Renovação de receitas para tratamentos contínuos.
+- Encaminhamento para especialistas ou exames presenciais, quando necessário.
+- Segunda opinião médica.
+
+O que não pode ser resolvido por teleconsulta:
+- Emergências e urgências com risco de vida — nesses casos, procure atendimento presencial imediatamente (veja o documento sobre urgência e emergência).
+- Procedimentos que exigem exame físico direto (ausculta, palpação abdominal detalhada, sutura, etc.).
+- Atestados de afastamento superiores a 15 dias sem avaliação presencial complementar, conforme critério médico.
+
+Carência para teleconsulta:
+Nenhuma. A teleconsulta está disponível desde o primeiro dia de vigência do contrato, sem carência, como parte do compromisso do Vitalis Saúde com acesso rápido ao cuidado.
+
+Privacidade:
+As teleconsultas são gravadas apenas mediante consentimento explícito do paciente, exclusivamente para fins de prontuário médico, seguindo a LGPD (Lei Geral de Proteção de Dados). O beneficiário pode solicitar a exclusão dos dados de gravação a qualquer momento, respeitado o prazo legal mínimo de guarda de prontuário médico (20 anos, conforme Resolução CFM).

@@ -1,0 +1,22 @@
+Golpes do Pix: Proteção e Segurança
+Fonte: https://blog.bb.com.br/golpes-do-pix-saiba-como-se-proteger/
+
+O artigo do Banco do Brasil apresenta informações sobre fraudes relacionadas ao Pix e medidas preventivas para os usuários brasileiros.
+
+## Principais Tipos de Golpes
+
+Invasão de Conta: Criminosos enviam links suspeitos por SMS ou WhatsApp para roubar credenciais bancárias e desviar fundos via Pix.
+
+Falsa Central de Atendimento: Fraudadores se passam por funcionários bancários oferecendo "ajuda" para cadastrar chaves Pix, solicitando dados pessoais.
+
+Perfil Falso no WhatsApp: Golpistas criam contas falsas usando fotos de vítimas para pedir transferências emergenciais aos seus contatos.
+
+Venda Falsa: Anúncios enganosos em redes sociais e plataformas de e-commerce onde "vendedores" recebem pagamento adiantado sem enviar produtos.
+
+Descontos Fraudulentos: Mensagens oferecendo "descontos de até 40%" em faturas de cartão, direcionando para sites falsos que capturam dados financeiros.
+
+Falso Bug do Pix: Vídeos virais alegam existir uma falha que duplica valores transferidos, canalizando fundos para contas de criminosos.
+
+## Dicas de Proteção
+
+A instituição recomenda: evitar cliques em links suspeitos, verificar domínios (https e cadeado de segurança), confirmar identidades por chamada de vídeo, consultar canais oficiais e desconfiar de promessas de ganhos fáceis.

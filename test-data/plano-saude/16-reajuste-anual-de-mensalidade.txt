@@ -1,0 +1,19 @@
+Reajuste anual da mensalidade
+
+A mensalidade do Vitalis Saúde é reajustada uma vez por ano, na data de aniversário do contrato, seguindo regras diferentes conforme o tipo de plano.
+
+Planos individuais/familiares:
+O reajuste segue o percentual máximo autorizado anualmente pela ANS para todo o setor, divulgado normalmente em maio ou junho de cada ano. Esse percentual é calculado com base na variação de custos médico-hospitalares do setor (VCMH) e se aplica igualmente a todas as operadoras do país para esse tipo de plano. O Vitalis Saúde não pode aplicar percentual superior ao definido pela ANS para planos individuais.
+
+Planos coletivos empresariais e por adesão:
+Não seguem o teto da ANS. O reajuste é negociado entre o Vitalis Saúde e a empresa contratante (ou administradora de benefícios, no caso de planos por adesão), com base na sinistralidade do grupo (proporção entre o que foi gasto em atendimentos e o que foi arrecadado em mensalidades) e na inflação médica do período. Por isso, o percentual pode variar entre diferentes empresas contratantes, mesmo dentro do mesmo produto Vitalis Saúde.
+
+Reajuste por faixa etária:
+Além do reajuste anual, a mensalidade também sobe quando o beneficiário muda de faixa etária, conforme tabela definida em contrato e dentro dos limites da Lei 9.656/98 e do Estatuto do Idoso:
+- As faixas etárias são: 0-18, 19-23, 24-28, 29-33, 34-38, 39-43, 44-48, 49-53, 54-58 e 59+ anos.
+- O valor da última faixa (59+) não pode ser superior a seis vezes o valor da primeira faixa (0-18).
+- A variação acumulada entre a 7ª e a 10ª faixas (a partir dos 44 anos) não pode ser superior à variação acumulada entre a 1ª e a 7ª faixas, protegendo especificamente os beneficiários mais velhos.
+- Beneficiários com 60 anos ou mais e pelo menos 10 anos de contrato com o Vitalis Saúde não sofrem mais reajuste por mudança de faixa etária (apenas o reajuste anual regular).
+
+Como consultar seu reajuste:
+O aviso de reajuste é enviado por e-mail e fica disponível no aplicativo, em "Financeiro" > "Histórico de reajustes", com pelo menos 30 dias de antecedência da nova cobrança.
